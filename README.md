@@ -5,7 +5,8 @@ Film a movement, read the angle off a live protractor, save it to a client, trac
 
 - `index.html` — the app (camera, pose tracking, live protractor, results, client progress, backup)
 - `tests.js` — **every test lives here**: reference ranges, filming set-up, how each angle is measured, and the drills. Copy a block to add a test.
-- `anatomy.js` — card figures, shared with Form Coach (front view adds `noDb` and `legAbd`)
+- `cards.js` — the test-card pictures: anatomy-book style body, limiting muscles in red, protractor, camera badge, cropped to what must be in shot. Pose a test in its `CARDS` list.
+- `anatomy.js` — Form Coach figures, kept as a fallback
 - `manifest.webmanifest`, `sw.js`, icons — make it installable to the home screen and work offline after the first run
 
 The camera only works over https (GitHub Pages, Netlify and similar).

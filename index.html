@@ -59,7 +59,7 @@ button:focus-visible,.ex:focus-visible{outline:3px solid var(--red);outline-offs
 /* prep */
 .prep{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:20px;align-items:start}
 .prep svg{background:#fff;border-radius:16px;width:100%;height:auto;aspect-ratio:1;display:block}
-@media(max-width:600px){.prep{grid-template-columns:120px minmax(0,1fr);gap:14px}}
+@media(max-width:600px){.prep{grid-template-columns:minmax(0,1fr);gap:14px}.prep svg{max-width:360px}}
 .kv{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0}.kv div{font-size:13px;color:var(--mut)}.kv b{display:block;font:700 28px "Barlow Condensed",sans-serif;color:var(--ink);line-height:1.1}
 /* live */
 #live{position:fixed;inset:0;background:#0b0d10;color:#fff;display:flex;flex-direction:column;z-index:5}
@@ -173,7 +173,7 @@ details.hist summary{cursor:pointer;font-size:14px;color:var(--mut);margin-top:8
         <div><span class="lbl">Movement</span><div class="seg" id="modeSeg"><button data-v="active">Active</button><button data-v="passive">Passive (assisted)</button></div></div>
       </div>
       <p class="small mut" id="pViewNote" style="margin:10px 0 0"></p>
-      <h3 style="margin-top:16px">Set-up</h3><p id="pSetup" style="margin:4px 0 0"></p>
+      <h3 style="margin-top:16px">Set-up</h3><p id="pShot" style="margin:4px 0 0;font-weight:600"></p><p id="pSetup" style="margin:4px 0 0"></p>
       <h3 style="margin-top:14px">Movement</h3><p id="pMove" style="margin:4px 0 0"></p>
       <p class="small mut" id="pBase" style="margin:12px 0 0"></p></div>
     <div class="row" style="margin-top:16px"><button class="btn red" id="pGo" style="min-width:200px">Start</button></div>
@@ -263,9 +263,12 @@ details.hist summary{cursor:pointer;font-size:14px;color:var(--mut);margin-top:8
 
 <script src="anatomy.js"></script>
 <script src="tests.js"></script>
+<script src="cards.js"></script>
 <script>
 {
-const {TESTS,GROUPS,LEVELS,levelName,levelIdx,posture,compCheck,COMP,fixSides}=window.MOBILITY,A=window.FormCoachAnatomy;
+const {TESTS,GROUPS,LEVELS,levelName,levelIdx,posture,compCheck,COMP,fixSides}=window.MOBILITY,A=window.FormCoachAnatomy,MC=window.MCCards;
+const pic=t=>{try{return MC.cardSVG(t.key,LEVELS)||A.anatomySVG(t.anatomy)}catch(e){return A.anatomySVG(t.anatomy)}};
+const shotOf=t=>MC&&MC.CARDS[t.key]?MC.CARDS[t.key].shot:'';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{const v=localStorage.getItem('mc.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('mc.'+k,JSON.stringify(v));return true}catch{return false}}};
@@ -327,7 +330,7 @@ function renderGrid(){
   document.querySelectorAll('#tabSeg button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===S.tab));
   const c=client(),list=Object.values(TESTS).filter(t=>t.group===S.tab).sort((a,b)=>a.order-b.order);
   $('#grid').innerHTML=list.map(t=>{const L=resultsFor(c,t.key,'L').pop(),R=resultsFor(c,t.key,'R').pop();
-    return`<button class="ex" data-k="${t.key}">${A.anatomySVG(t.anatomy)}<b>${t.name}</b><em class="mus">${t.anatomy.m}</em><span>${t.views.map(v=>VIEW_SHORT[v]).join(' or ')} · ${isLvl(t)?'target '+levelName(t.norm):'full '+t.norm+'°'}</span>${L||R?`<span class="lr">${chip('L',L,t)}${chip('R',R,t)}</span>`:''}</button>`}).join('')}
+    return`<button class="ex" data-k="${t.key}">${pic(t)}<b>${t.name}</b><em class="mus">${t.anatomy.m}</em><span>${t.views.map(v=>VIEW_SHORT[v]).join(' or ')} · ${isLvl(t)?'target '+levelName(t.norm):'full '+t.norm+'°'}</span>${L||R?`<span class="lr">${chip('L',L,t)}${chip('R',R,t)}</span>`:''}</button>`}).join('')}
 $('#grid').onclick=e=>{const b=e.target.closest('.ex');if(b)openPrep(b.dataset.k)};
 
 function screen(id){for(const s of['home','prep','live','result','client'])$('#'+s).hidden=s!==id;window.scrollTo(0,0)}
@@ -338,7 +341,7 @@ const txt=(x,v)=>typeof x==='string'?x:(x[v]||Object.values(x)[0]);
 // ── test intro ──
 let test=TESTS.sh_flex,view='side';
 function openPrep(k){test=TESTS[k];view=test.views.includes(S.views[k])?S.views[k]:test.views[0];$('#pErr').hidden=true;
-  $('#pFig').innerHTML=A.anatomySVG(test.anatomy);$('#pName').textContent=test.name;$('#pMus').textContent='Stretched / limited by: '+test.anatomy.m;
+  $('#pFig').innerHTML=pic(test);$('#pName').textContent=test.name;$('#pMus').textContent='Stretched / limited by: '+test.anatomy.m;
   $('#pKv').innerHTML=isLvl(test)?`<div><b>${levelName(test.norm)}</b>typical reach</div><div><b>${levelName(test.func)}</b>functional minimum</div>`:`<div><b>${test.norm}°</b>full range</div><div><b>${test.func}°</b>functional minimum</div>`;
   $('#viewWrap').hidden=test.views.length<2;
   $('#viewSeg').innerHTML=test.views.map(v=>`<button data-v="${v}">${VIEW_SHORT[v]}</button>`).join('');
@@ -347,7 +350,7 @@ function openPrep(k){test=TESTS[k];view=test.views.includes(S.views[k])?S.views[
   $('#pGo').textContent=S.src==='file'?'Choose video':'Start';paintPrep();screen('prep')}
 function paintPrep(){$('#viewSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
   $('#pViewNote').textContent=test.views.length>1?test.views.map(v=>VIEW_WHY[v]).join(' '):'';
-  $('#pSetup').textContent=txt(test.setup,view);$('#pMove').textContent=txt(test.move,view)+(S.mode==='passive'?' Passive: the coach moves the limb gently to where it stops, and the client relaxes.':'');
+  $('#pShot').textContent=shotOf(test)?`Must be in shot: ${shotOf(test)}. Get the phone as close as that allows — a bigger picture reads more steadily.`:'';$('#pSetup').textContent=txt(test.setup,view);$('#pMove').textContent=txt(test.move,view)+(S.mode==='passive'?' Passive: the coach moves the limb gently to where it stops, and the client relaxes.':'');
   const c=client(),b=c&&baseOf(c,{test:test.key,side:S.side,view,mode:S.mode});
   $('#pBase').textContent=!c?'No client chosen — this test won’t be saved.':b?`Baseline for ${SIDE_NAME[S.side].toLowerCase()} side (${VIEW_SHORT[view].toLowerCase()}, ${S.mode}): ${fmtV(test,b.val)} on ${fmtD(b.date)}. This test will be compared with it.`:`No ${SIDE_NAME[S.side].toLowerCase()}-side test yet for ${c.name} — this one becomes the baseline.`}
 $('#pBack').onclick=()=>{screen('home');renderGrid()};
