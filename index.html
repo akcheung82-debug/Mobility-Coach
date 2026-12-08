@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#d61f3a">
+<meta name="description" content="Measure and track joint range of motion with a phone camera: live protractor, baseline vs now videos, left vs right, and drills.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mobility">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Mobility Coach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Sister app to Form Coach: same colours, type, skeleton and card figures.
+   white / rubber-floor charcoal, bumper-plate red accent; Barlow Condensed + Inter */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111418);--ink:light-dark(#121417,#eef0f2);--mut:light-dark(#5b636d,#9aa3ad);--card:light-dark(#f3f4f6,#1b2026);--line:light-dark(#dfe2e6,#2a3038);--red:#d61f3a;--ok:#1f9d55;--amb:#d98a00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.big{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(40px,9vw,56px);letter-spacing:.5px}h2{font-size:28px;margin-bottom:12px}h3{font-size:22px}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px);padding-left:max(5vw,16px,env(safe-area-inset-left));padding-right:max(5vw,16px,env(safe-area-inset-right))}
+.wrap{max-width:1040px;margin:0 auto}
+.top{background:var(--red);color:#fff;padding-top:max(24px,env(safe-area-inset-top))}
+.top p{margin:10px 0 0;max-width:60ch;font-size:17px;opacity:.95}
+.mut{color:var(--mut)}.small{font-size:14px}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;flex-wrap:wrap}
+.seg button{border:0;background:none;color:var(--ink);font:600 15px Inter,sans-serif;padding:10px 14px;border-radius:9px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg.big button{font:700 22px "Barlow Condensed",sans-serif;padding:8px 26px}
+.row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.lbl{font-size:14px;color:var(--mut);display:block;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:12px;margin-top:16px}
+.ex{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 12px 14px;text-align:left;color:var(--ink);cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:4px}
+.ex svg{background:#fff;border-radius:12px;width:100%;height:auto;aspect-ratio:1;display:block}
+.ex:active{transform:scale(.98)}
+.ex b{font:700 22px "Barlow Condensed",sans-serif;line-height:1.1}.ex span{font-size:13px;color:var(--mut);line-height:1.35}
+.ex .mus{font:600 13px Inter,sans-serif;color:var(--red);font-style:normal;line-height:1.3}
+.ex .lr{display:flex;gap:6px;margin-top:4px}
+button:focus-visible,.ex:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.cbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cbar select{font:600 17px Inter,sans-serif;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);flex:1 1 200px;max-width:340px}
+.form{display:grid;gap:10px;max-width:460px}.form label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.form input{font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.tabs{display:flex;margin-top:28px;border-bottom:2px solid var(--line);overflow-x:auto}
+.tabs button{flex:1 0 auto;border:0;background:none;color:var(--mut);font:700 22px "Barlow Condensed",sans-serif;padding:10px 12px;min-height:48px;cursor:pointer;border-bottom:4px solid transparent;margin-bottom:-2px;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:16px}
+.steps{margin:0;padding-left:20px}.steps li{margin:6px 0}
+.btn{border:0;border-radius:12px;font:600 16px Inter,sans-serif;padding:12px 18px;min-height:48px;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn.red{background:var(--red);color:#fff}.btn.ghost{background:transparent;color:inherit;border:1px solid currentColor}
+.btn:disabled{opacity:.45}
+.err{background:#fde8eb;color:#7a0f1f;border-radius:12px;padding:12px 14px;margin-top:12px}
+.chip{display:inline-block;border-radius:9px;padding:3px 9px;font:700 17px "Barlow Condensed",sans-serif;color:#fff;background:var(--mut)}
+.chip small{font:600 11px Inter,sans-serif;opacity:.85;margin-right:4px}
+/* prep */
+.prep{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:20px;align-items:start}
+.prep svg{background:#fff;border-radius:16px;width:100%;height:auto;aspect-ratio:1;display:block}
+@media(max-width:600px){.prep{grid-template-columns:120px minmax(0,1fr);gap:14px}}
+.kv{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0}.kv div{font-size:13px;color:var(--mut)}.kv b{display:block;font:700 28px "Barlow Condensed",sans-serif;color:var(--ink);line-height:1.1}
+/* live */
+#live{position:fixed;inset:0;background:#0b0d10;color:#fff;display:flex;flex-direction:column;z-index:5}
+.stage{position:relative;flex:1;overflow:hidden}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.mirror video{transform:scaleX(-1)}
+.hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:max(10px,env(safe-area-inset-top)) 12px 30px;background:linear-gradient(#000b,#0000)}
+.hud .big{font-size:40px}#hudName{font-size:20px!important}.hud .big:not(#hudName){font-size:34px}.hud>div:nth-child(2){flex:1 1 auto}.hud .k{font-size:12px;opacity:.75}
+.hud .pk{color:#ffd23f}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:#fff2;color:#fff;font-size:22px;cursor:pointer;flex:0 0 auto}
+.msg{position:absolute;left:12px;right:12px;bottom:12px;background:#000c;border-radius:14px;padding:12px 14px;font-weight:600;font-size:17px;text-align:center}
+.msg.good{background:#1f9d55e6}.msg.bad{background:#d61f3ae6}
+.bar{display:flex;gap:10px;padding:12px 12px max(12px,env(safe-area-inset-bottom));background:#0b0d10}
+.bar .btn{flex:1}.bar .ghost{flex:0 0 auto;color:#fff}
+@media (orientation:landscape) and (max-height:520px){
+  #live{flex-direction:row}
+  .bar{flex-direction:column;justify-content:flex-end;width:160px;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) 10px}
+  .bar .btn{flex:0 0 auto;min-height:52px}
+  .hud .big{font-size:30px}.msg{font-size:15px;padding:8px 12px;bottom:8px}
+}
+/* results */
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:700px){.res{grid-template-columns:minmax(0,1fr)}}
+.prot{width:100%;height:auto;display:block}
+.headline{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.headline .big{font-size:84px}
+.verdict{display:inline-block;border-radius:10px;padding:6px 12px;font:700 22px "Barlow Condensed",sans-serif;color:#fff}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.stats div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}.stats b{display:block;font:700 28px "Barlow Condensed",sans-serif;line-height:1.1}.stats span{font-size:13px;color:var(--mut)}
+.snap{width:100%;border-radius:14px;display:block;background:#000}
+.drill{border-left:4px solid var(--red);padding:8px 0 8px 14px;margin:14px 0}
+.drill.easy{border-left-color:var(--ok)}
+.drill h3{margin-bottom:2px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.drill h3 small{font:600 13px Inter,sans-serif;color:var(--mut)}
+.drill p{margin:4px 0}.tag{font:600 12px Inter,sans-serif;border-radius:6px;padding:2px 7px;background:var(--ok);color:#fff}
+.note{background:var(--card);border-radius:12px;padding:10px 14px;margin-top:12px;font-size:15px}
+/* client */
+.lifts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.lift{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.lift h3{margin-bottom:4px}.lift .nums{display:flex;gap:16px;font-size:13px;color:var(--mut);flex-wrap:wrap}.lift .nums b{display:block;font:700 26px "Barlow Condensed",sans-serif;color:var(--ink)}
+.trend{display:flex;align-items:flex-end;gap:3px;height:40px;margin:6px 0}.trend i{flex:1;min-width:4px;max-width:20px;border-radius:3px 3px 0 0}
+.tl{font-size:12px;color:var(--mut)}
+.sess{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.sess .sc{font:700 22px "Barlow Condensed",sans-serif}.sess .del{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--mut);cursor:pointer;font-size:12px}
+.sess button.open{all:unset;cursor:pointer}
+.asym{color:var(--red);font-weight:600;font-size:14px;margin-top:6px}
+details.hist summary{cursor:pointer;font-size:14px;color:var(--mut);margin-top:8px;min-height:32px}
+/* compare, notes, video */
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.cmp figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.cmp video,.cmp img,#rVid{width:100%;border-radius:10px;background:#000;display:block;max-height:60vh}
+.cmp figcaption{font-size:13px;color:var(--mut)}.cmp figcaption b{display:block;font:700 30px "Barlow Condensed",sans-serif;color:var(--ink);line-height:1.1}
+.gain{font:700 40px "Barlow Condensed",sans-serif;line-height:1}
+.flag{background:#fff4e0;color:#6b4300;border-radius:12px;padding:10px 14px;margin-top:12px;font-size:15px}
+@media(prefers-color-scheme:dark){.flag{background:#3a2a08;color:#ffd48a}}
+.obs{display:grid;gap:10px}.obs input{font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+.tg{font:600 11px Inter,sans-serif;border-radius:6px;padding:1px 6px;background:var(--line);color:var(--ink);margin-left:6px;vertical-align:2px}
+.tg.b{background:var(--ink);color:var(--bg)}
+.recdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff3b55;margin-right:6px;vertical-align:1px}
+@media(prefers-reduced-motion:no-preference){.recdot{animation:bl 1s steps(2) infinite}}@keyframes bl{50%{opacity:.2}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<main id="home">
+  <header class="band top"><div class="wrap">
+    <h1>MOBILITY COACH</h1>
+    <p>Film a movement, read the angle off the protractor, and track each joint’s range against the client’s first test — with video of both, side by side.</p>
+  </div></header>
+
+  <section class="band"><div class="wrap">
+    <span class="lbl">Client</span>
+    <div class="cbar"><select id="clientSel" aria-label="Client"></select><button class="btn ghost" id="addClient">+ Add client</button><button class="btn ghost" id="openClient">Progress</button></div>
+    <form class="form panel" id="newClient" hidden><h3>New client</h3>
+      <label>Name<input id="ncName" required maxlength="40" autocomplete="off"></label>
+      <label>Age (optional)<input id="ncAge" type="number" min="5" max="110" inputmode="numeric"></label>
+      <label>Notes (optional)<input id="ncNotes" maxlength="140" placeholder="Goals, injuries, conditions…"></label>
+      <div class="row"><button class="btn red" type="submit">Add client</button><button class="btn ghost" type="button" id="ncCancel">Cancel</button></div></form>
+    <div style="height:22px"></div>
+    <div class="row">
+      <div><span class="lbl">Source</span><div class="seg" id="srcSeg"><button data-v="live">Live camera</button><button data-v="file">Upload a video</button></div></div>
+      <div><span class="lbl">Camera</span><div class="seg" id="camSeg"><button data-v="environment">Back</button><button data-v="user">Front</button></div></div>
+      <div><span class="lbl">Record video of each test</span><div class="seg" id="recSeg"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
+      <div><span class="lbl">Tracking</span><div class="seg" id="accSeg"><button data-v="fast">Fast</button><button data-v="accurate">Accurate</button></div></div>
+      <div><span class="lbl">Spoken cues</span><div class="seg" id="voiceSeg"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
+    </div>
+    <div class="tabs" id="tabSeg" role="tablist"></div>
+    <div class="grid" id="grid"></div>
+
+    <div class="panel">
+      <h3>How to film</h3>
+      <ol class="steps">
+        <li>Each test shows where the camera goes. Phone still (tripod or shelf), 2–3 m away, at the height of the joint. Film the same way every time so the numbers compare.</li>
+        <li>Pick the side, the view and active or passive, press Start, and move slowly to end range and hold for a second. The protractor follows the joint and keeps the peak in yellow.</li>
+        <li>Press Save. The angle, the video with the protractor on it, and the date are stored. The first test of each movement is the baseline; every retest is compared with it, side by side.</li>
+      </ol>
+      <p class="small mut">Angles come from a 2D camera estimate of 33 body points, so they read best when the movement is square to the camera; expect a few degrees between takes. Reference ranges are general adult guides (AAOS-style), not a diagnosis. Stop any test that causes pain, dizziness or pins and needles, and refer on.</p>
+      <p class="small mut">Everything is stored only on this phone. Results back up with Export backup; videos save one at a time to the phone’s photos or files.</p>
+    </div>
+  </div></section>
+</main>
+
+<main id="prep" hidden>
+  <section class="band"><div class="wrap">
+    <button class="btn ghost" id="pBack">← All tests</button>
+    <div class="prep" style="margin-top:18px"><div id="pFig"></div>
+      <div><h1 id="pName">Test</h1><p id="pMus" style="color:var(--red);font-weight:600;margin:6px 0 0"></p>
+        <div class="kv" id="pKv"></div></div></div>
+    <div class="panel">
+      <div class="row">
+        <div><span class="lbl">Side being tested</span><div class="seg big" id="sideSeg"><button data-v="L">Left</button><button data-v="R">Right</button></div></div>
+        <div id="viewWrap"><span class="lbl">Camera view</span><div class="seg" id="viewSeg"></div></div>
+        <div><span class="lbl">Movement</span><div class="seg" id="modeSeg"><button data-v="active">Active</button><button data-v="passive">Passive (assisted)</button></div></div>
+      </div>
+      <p class="small mut" id="pViewNote" style="margin:10px 0 0"></p>
+      <h3 style="margin-top:16px">Set-up</h3><p id="pSetup" style="margin:4px 0 0"></p>
+      <h3 style="margin-top:14px">Movement</h3><p id="pMove" style="margin:4px 0 0"></p>
+      <p class="small mut" id="pBase" style="margin:12px 0 0"></p></div>
+    <div class="row" style="margin-top:16px"><button class="btn red" id="pGo" style="min-width:200px">Start</button></div>
+    <div id="pErr" class="err" hidden></div>
+    <input type="file" id="file" accept="video/*" hidden>
+  </div></section>
+</main>
+
+<section id="live" hidden>
+  <div class="stage" id="stage">
+    <video id="video" playsinline muted></video>
+    <canvas id="cv"></canvas>
+    <div class="hud">
+      <button class="x" id="quit" aria-label="Back">✕</button>
+      <div style="text-align:center"><div class="big" id="hudName">Test</div><div class="k" id="hudSide"></div></div>
+      <div style="display:flex;gap:14px;text-align:center">
+        <div><div class="big" id="hudNow">–</div><div class="k">now</div></div>
+        <div><div class="big pk" id="hudPeak">–</div><div class="k" id="hudPkK">peak</div></div>
+      </div>
+    </div>
+    <div class="msg" id="msg">Loading…</div>
+  </div>
+  <div class="bar">
+    <button class="btn ghost" id="flip" aria-label="Switch camera">⟲ Camera</button>
+    <button class="btn ghost" id="resetPk">Reset</button>
+    <button class="btn red" id="save" disabled>Save</button>
+  </div>
+</section>
+
+<main id="result" hidden>
+  <section class="band"><div class="wrap">
+    <button class="btn ghost" id="rBack">← Back</button>
+    <h1 id="rName" style="margin-top:18px">Result</h1><p class="mut" id="rWho" style="margin:6px 0 0"></p>
+    <div class="res" style="margin-top:16px">
+      <div><div id="rProt"></div>
+        <video id="rVid" controls playsinline hidden style="margin-top:12px"></video>
+        <img id="rSnap" class="snap" alt="Frame at the peak, with the protractor" hidden style="margin-top:12px">
+        <div class="row" style="margin-top:10px" id="rVidBtns" hidden><button class="btn ghost" id="rSaveVid">Save video to phone</button></div>
+        <p class="small mut" id="rVidNote" style="margin:6px 0 0"></p>
+      </div>
+      <div>
+        <div class="headline"><span class="big" id="rVal">0°</span><span class="verdict" id="rVerdict"></span></div>
+        <p id="rSum" style="margin:8px 0 0"></p>
+        <div class="stats" id="rStats"></div>
+        <div id="rFlags"></div>
+        <div class="note" id="rLimits"></div>
+        <div class="row" style="margin-top:16px"><button class="btn red" id="rOther">Test other side</button><button class="btn ghost" id="rRetest">Retest</button><button class="btn ghost" id="rShare">Share</button></div>
+      </div>
+    </div>
+
+    <div id="cmpWrap" hidden>
+      <h2 style="margin-top:32px">Baseline vs now</h2>
+      <div class="row"><span class="gain" id="cmpGain"></span><span class="mut" id="cmpTxt"></span></div>
+      <div class="cmp" id="cmp"></div>
+      <div class="row" style="margin-top:10px"><button class="btn red" id="playBoth">▶ Play both</button></div>
+    </div>
+
+    <div class="panel" id="obsWrap" style="margin-top:24px">
+      <h3>Notes on this test</h3>
+      <div class="obs" style="margin-top:8px">
+        <div class="row"><div class="seg" id="obsFlags"><button data-v="pain">Pain</button><button data-v="guard">Guarding</button></div>
+          <div><span class="lbl" style="display:inline;margin-right:8px">End feel</span><div class="seg" id="obsEnd"><button data-v="soft">Soft</button><button data-v="firm">Firm</button><button data-v="hard">Hard</button><button data-v="empty">Empty</button></div></div></div>
+        <input id="obsNote" maxlength="200" placeholder="Where it was felt, compensations, anything to remember…">
+        <div class="row"><button class="btn ghost" id="setBase">Make this the baseline</button><span class="small mut" id="baseNote"></span></div>
+      </div>
+    </div>
+
+    <h2 style="margin-top:32px">How to improve it</h2>
+    <p class="mut small" id="rPlan" style="margin:-4px 0 0"></p>
+    <div id="rDrills"></div>
+  </div></section>
+</main>
+
+<main id="client" hidden>
+  <section class="band"><div class="wrap">
+    <button class="btn ghost" id="cBack">← All tests</button>
+    <h1 id="cName" style="margin-top:18px">Client</h1><p class="mut" id="cNotes" style="margin:6px 0 0"></p>
+    <div class="row" style="margin-top:14px"><button class="btn ghost" id="cEdit">Edit</button><button class="btn ghost" id="cCopy">Copy summary</button><button class="btn ghost" id="cExport">Export backup</button><button class="btn ghost" id="cImport">Import backup</button><button class="btn ghost" id="cDelete">Delete client</button></div>
+    <input type="file" id="impFile" accept="application/json,.json" hidden>
+    <div id="cMsg"></div>
+    <form class="form panel" id="editClient" hidden><label>Name<input id="ecName" required maxlength="40"></label><label>Age<input id="ecAge" type="number" min="5" max="110" inputmode="numeric"></label><label>Notes<input id="ecNotes" maxlength="140"></label><div class="row"><button class="btn red" type="submit">Save</button><button class="btn ghost" type="button" id="ecCancel">Cancel</button></div></form>
+    <h2 style="margin-top:28px">Range of motion</h2>
+    <p class="small mut" style="margin:-6px 0 12px"><span style="color:var(--red);font-weight:600">Red = left</span> · <b>dark = right</b> · dashed = baseline. Tap a date to see that test and its video.</p>
+    <div class="lifts" id="cTests"></div>
+  </div></section>
+</main>
+
+<script src="anatomy.js"></script>
+<script src="tests.js"></script>
+<script>
+{
+const {TESTS,GROUPS,LEVELS,levelName,levelIdx,posture,compCheck,COMP,fixSides}=window.MOBILITY,A=window.FormCoachAnatomy;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('mc.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('mc.'+k,JSON.stringify(v));return true}catch{return false}}};
+const S=Object.assign({src:'live',cam:'environment',acc:'accurate',voice:'on',tab:'shoulder',side:'L',rec:'on',mode:'active',views:{}},store.get('settings',{}));
+if(!S.views)S.views={};
+const VER='0.10.14',BASE=`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}`;
+const MODELS={fast:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+  accurate:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task'};
+const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[27,31],[28,30],[30,32],[28,32],[7,11],[8,12]];
+const SIDE_NAME={L:'Left',R:'Right'},OKC='#1f9d55',AMB='#d98a00',RED='#d61f3a';
+const VIEW={side:'Side view',front:'Facing camera',back:'From behind',lying:'Lying, side view'};
+const VIEW_SHORT={side:'Side',front:'Front',back:'Back',lying:'Lying'};
+const VIEW_WHY={front:'Front: steadiest tracking.',back:'Behind: shows the shoulder blade, so you can spot hitching or winging.',side:'Standing: quick on the gym floor.',lying:'Lying: the bench steadies the shoulder blade — the standard way to measure it.'};
+
+// ── values, ratings, comparisons ──
+const isLvl=t=>t.kind==='level';
+const fmtV=(t,v)=>isLvl(t)?levelName(v):Math.round(v)+'°';
+function rate(t,v){if(v>=t.norm*.9)return{k:'full',txt:isLvl(t)?'Full reach':'Full range',col:OKC};if(v>=t.func)return{k:'func',txt:'Functional',col:AMB};return{k:'lim',txt:'Restricted',col:RED}}
+function change(t,a,b){if(isLvl(t)){const d=levelIdx(b)-levelIdx(a);return{n:d,txt:d===0?'same level':`${d>0?'+':''}${d} level${Math.abs(d)===1?'':'s'}`,short:`${levelName(a)}→${levelName(b)}`}}
+  const d=Math.round(b)-Math.round(a);return{n:d,txt:`${d>0?'+':''}${d}°`,short:`${d>0?'+':''}${d}°`}}
+const isOlder=c=>c&&+c.age>=65;
+const viewOf=r=>r.view||TESTS[r.test].views[0],modeOf=r=>r.mode||'active';
+const kindOf=r=>`${r.test}|${r.side}|${viewOf(r)}|${modeOf(r)}`;
+const byDate=(a,b)=>a.date<b.date?-1:1;
+const sameKind=(c,r)=>c?c.results.filter(x=>kindOf(x)===kindOf(r)).sort(byDate):[];
+const baseOf=(c,r)=>{const l=sameKind(c,r);return l.find(x=>x.base)||l[0]||null};
+const resultsFor=(c,k,side)=>c?c.results.filter(r=>r.test===k&&(!side||r.side===side)).sort(byDate):[];
+
+// ── clients ──
+function newClient(name,age,notes){return{id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,age:age||'',notes:notes||'',created:new Date().toISOString(),results:[]}}
+let DB=store.get('clients',{list:[],current:''});
+const saveDB=()=>{if(!store.set('clients',DB)){const all=DB.list.flatMap(c=>c.results).filter(r=>r.thumb).sort(byDate);for(const r of all.slice(0,Math.ceil(all.length/2)))delete r.thumb;store.set('clients',DB)}};
+const client=()=>DB.list.find(c=>c.id===DB.current)||null;
+const fmtD=iso=>new Date(iso).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+function renderClientBar(){
+  $('#clientSel').innerHTML=`<option value="">No client (not saved)</option>`+DB.list.map(c=>`<option value="${esc(c.id)}"${c.id===DB.current?' selected':''}>${esc(c.name)}</option>`).join('');
+  $('#openClient').disabled=!client()}
+$('#clientSel').onchange=e=>{DB.current=e.target.value;saveDB();renderClientBar();renderGrid()};
+$('#addClient').onclick=()=>{$('#newClient').hidden=false;$('#ncName').focus()};
+$('#ncCancel').onclick=()=>{$('#newClient').hidden=true};
+$('#newClient').onsubmit=e=>{e.preventDefault();const n=$('#ncName').value.trim();if(!n)return;const c=newClient(n,$('#ncAge').value,$('#ncNotes').value.trim());DB.list.push(c);DB.current=c.id;saveDB();e.target.reset();e.target.hidden=true;renderClientBar();renderGrid()};
+$('#openClient').onclick=()=>{if(client())openClient()};
+
+// ── videos live in IndexedDB on the phone (too big for the backup file) ──
+const VDB={p:null,db(){return this.p||(this.p=new Promise((ok,no)=>{const q=indexedDB.open('mc-videos',1);q.onupgradeneeded=()=>q.result.createObjectStore('v');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}))},
+  async run(mode,fn){const d=await this.db();return new Promise((ok,no)=>{const tx=d.transaction('v',mode),q=fn(tx.objectStore('v'));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>no(tx.error)})},
+  put(id,v){return this.run('readwrite',s=>s.put(v,id))},get(id){return this.run('readonly',s=>s.get(id)).catch(()=>null)},del(id){return this.run('readwrite',s=>s.delete(id)).catch(()=>{})}};
+
+// ── settings ──
+function segInit(id,key,cb){const el=$(id);const paint=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S[key]));
+  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;store.set('settings',S);paint();cb&&cb()};paint()}
+segInit('#srcSeg','src');segInit('#camSeg','cam');segInit('#accSeg','acc');segInit('#voiceSeg','voice');segInit('#recSeg','rec');
+
+// ── home grid ──
+$('#tabSeg').innerHTML=GROUPS.map(([k,n])=>`<button role="tab" data-v="${k}">${n}</button>`).join('');
+$('#tabSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.v;store.set('settings',S);renderGrid()};
+function chip(side,r,t){if(!r)return'';const x=rate(t,r.val);return`<span class="chip" style="background:${x.col}"><small>${side}</small>${fmtV(t,r.val)}</span>`}
+function renderGrid(){
+  document.querySelectorAll('#tabSeg button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===S.tab));
+  const c=client(),list=Object.values(TESTS).filter(t=>t.group===S.tab).sort((a,b)=>a.order-b.order);
+  $('#grid').innerHTML=list.map(t=>{const L=resultsFor(c,t.key,'L').pop(),R=resultsFor(c,t.key,'R').pop();
+    return`<button class="ex" data-k="${t.key}">${A.anatomySVG(t.anatomy)}<b>${t.name}</b><em class="mus">${t.anatomy.m}</em><span>${t.views.map(v=>VIEW_SHORT[v]).join(' or ')} · ${isLvl(t)?'target '+levelName(t.norm):'full '+t.norm+'°'}</span>${L||R?`<span class="lr">${chip('L',L,t)}${chip('R',R,t)}</span>`:''}</button>`}).join('')}
+$('#grid').onclick=e=>{const b=e.target.closest('.ex');if(b)openPrep(b.dataset.k)};
+
+function screen(id){for(const s of['home','prep','live','result','client'])$('#'+s).hidden=s!==id;window.scrollTo(0,0)}
+function say(t){if(S.voice!=='on'||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;speechSynthesis.speak(u)}catch{}}
+function msg(t,cls=''){const m=$('#msg');m.textContent=t;m.className='msg '+cls}
+const txt=(x,v)=>typeof x==='string'?x:(x[v]||Object.values(x)[0]);
+
+// ── test intro ──
+let test=TESTS.sh_flex,view='side';
+function openPrep(k){test=TESTS[k];view=test.views.includes(S.views[k])?S.views[k]:test.views[0];$('#pErr').hidden=true;
+  $('#pFig').innerHTML=A.anatomySVG(test.anatomy);$('#pName').textContent=test.name;$('#pMus').textContent='Stretched / limited by: '+test.anatomy.m;
+  $('#pKv').innerHTML=isLvl(test)?`<div><b>${levelName(test.norm)}</b>typical reach</div><div><b>${levelName(test.func)}</b>functional minimum</div>`:`<div><b>${test.norm}°</b>full range</div><div><b>${test.func}°</b>functional minimum</div>`;
+  $('#viewWrap').hidden=test.views.length<2;
+  $('#viewSeg').innerHTML=test.views.map(v=>`<button data-v="${v}">${VIEW_SHORT[v]}</button>`).join('');
+  $('#viewSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;S.views[test.key]=view;store.set('settings',S);paintPrep()};
+  segInit('#sideSeg','side',paintPrep);segInit('#modeSeg','mode',paintPrep);
+  $('#pGo').textContent=S.src==='file'?'Choose video':'Start';paintPrep();screen('prep')}
+function paintPrep(){$('#viewSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
+  $('#pViewNote').textContent=test.views.length>1?test.views.map(v=>VIEW_WHY[v]).join(' '):'';
+  $('#pSetup').textContent=txt(test.setup,view);$('#pMove').textContent=txt(test.move,view)+(S.mode==='passive'?' Passive: the coach moves the limb gently to where it stops, and the client relaxes.':'');
+  const c=client(),b=c&&baseOf(c,{test:test.key,side:S.side,view,mode:S.mode});
+  $('#pBase').textContent=!c?'No client chosen — this test won’t be saved.':b?`Baseline for ${SIDE_NAME[S.side].toLowerCase()} side (${VIEW_SHORT[view].toLowerCase()}, ${S.mode}): ${fmtV(test,b.val)} on ${fmtD(b.date)}. This test will be compared with it.`:`No ${SIDE_NAME[S.side].toLowerCase()}-side test yet for ${c.name} — this one becomes the baseline.`}
+$('#pBack').onclick=()=>{screen('home');renderGrid()};
+$('#pGo').onclick=()=>{if(S.src==='file'){$('#file').value='';$('#file').click()}else start('live')};
+$('#file').onchange=e=>{const f=e.target.files[0];if(f)start('file',f)};
+
+// ── pose model + camera (same set-up as Form Coach) ──
+let LM=null,stream=null,run=false,mode='live',smooth=null,lastTs=0,wake=null,fileUrl=null;
+const video=$('#video'),cv=$('#cv'),g=cv.getContext('2d');
+async function loadModel(){
+  if(LM&&LM.acc===S.acc)return LM.obj;
+  msg(`Loading the ${S.acc==='fast'?'fast':'accurate'} pose model (first time ~10–30 MB)…`);
+  let V=null;
+  for(const u of[BASE+'/vision_bundle.mjs',BASE+'/+esm',BASE]){try{const m=await import(u);V=m.FilesetResolver?m:m.default;if(V&&V.FilesetResolver)break;V=null}catch(e){}}
+  if(!V)throw new Error('Could not load the pose-tracking library. Check your internet connection.');
+  const fs=await V.FilesetResolver.forVisionTasks(BASE+'/wasm');
+  const o=d=>({baseOptions:{modelAssetPath:MODELS[S.acc],delegate:d},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
+  let obj;try{obj=await V.PoseLandmarker.createFromOptions(fs,o('GPU'))}catch(e){obj=await V.PoseLandmarker.createFromOptions(fs,o('CPU'))}
+  LM={acc:S.acc,obj};return obj}
+async function openCam(){
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:S.cam,width:{ideal:1280},height:{ideal:720}}});
+  video.srcObject=stream;video.removeAttribute('src');await video.play();
+  $('#stage').classList.toggle('mirror',S.cam==='user')}
+function stopCam(){run=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.pause();if(wake){try{wake.release()}catch{}wake=null}}
+
+// ── recording: the camera picture with skeleton, protractor and a caption burned in ──
+const comp=document.createElement('canvas'),cg=comp.getContext('2d');
+let rec=null,chunks=[],recAt=0,recType='',recFull=false;
+const pickType=()=>{if(!window.MediaRecorder)return'';for(const t of['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'])try{if(MediaRecorder.isTypeSupported(t))return t}catch{}return''};
+function startRec(){rec=null;chunks=[];recFull=false;if(S.rec!=='on'||!comp.captureStream||!(recType=pickType()))return;
+  try{const r=new MediaRecorder(comp.captureStream(30),{mimeType:recType,videoBitsPerSecond:1200000});r.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};r.start(1000);rec=r;recAt=performance.now()}catch(e){rec=null}}
+function stopRec(){return new Promise(ok=>{const r=rec;rec=null;if(!r)return ok(null);const done=()=>ok(chunks.length?new Blob(chunks,{type:recType.split(';')[0]}):null);
+  if(r.state==='inactive')return done();r.onstop=done;try{r.requestData()}catch{}r.stop()})}
+function compose(t){if(!rec)return;if(performance.now()-recAt>90000){recFull=true;rec.stop();return}
+  const W=comp.width,H=comp.height,u=Math.max(W,H)/40;
+  cg.save();if(mirrored()){cg.translate(W,0);cg.scale(-1,1)}cg.drawImage(video,0,0,W,H);cg.restore();cg.drawImage(cv,0,0,W,H);
+  cg.fillStyle='rgba(0,0,0,.55)';cg.fillRect(0,0,W,u*2.6);cg.fillStyle='#d61f3a';cg.fillRect(0,u*2.6,W,u*.15);
+  cg.fillStyle='#fff';cg.textBaseline='middle';cg.textAlign='left';cg.font=`700 ${u*1.05}px "Barlow Condensed",Impact,sans-serif`;
+  const c=client();cg.fillText(`${test.name.toUpperCase()} · ${SIDE_NAME[side].toUpperCase()}`,u*.6,u*.9);
+  cg.font=`500 ${u*.62}px Inter,sans-serif`;cg.fillStyle='rgba(255,255,255,.85)';cg.fillText([c&&c.name,fmtD(new Date().toISOString()),VIEW_SHORT[view],S.mode].filter(Boolean).join(' · '),u*.6,u*1.95);
+  if(peak!=null){cg.textAlign='right';cg.font=`700 ${u*1.7}px "Barlow Condensed",Impact,sans-serif`;cg.fillStyle='#ffd23f';cg.fillText(fmtV(test,peak),W-u*.6,u*1.3);
+    cg.font=`600 ${u*.5}px Inter,sans-serif`;cg.fillStyle='rgba(255,255,255,.8)';cg.fillText('PEAK',W-u*.6-u*1.7*(isLvl(test)?2:2.4),u*1.35)}
+  cg.textAlign='right';cg.font=`700 ${u*.8}px "Barlow Condensed",Impact,sans-serif`;cg.fillStyle='rgba(255,255,255,.75)';cg.fillText('MOBILITY COACH',W-u*.6,H-u*.8)}
+
+// ── a session ──
+let side='L',vals=[],cur=null,peak=null,peakFlags=[],snap=null,lastSnapAt=0,post0=null,postN=0;
+const snapCv=document.createElement('canvas');
+function resetSession(){vals=[];cur=null;peak=null;peakFlags=[];snap=null;post0=null;postN=0;
+  $('#hudNow').textContent='–';$('#hudPeak').textContent='–';$('#save').disabled=true;$('#save').textContent='Save'}
+async function start(m,file){
+  mode=m;side=S.side;smooth=null;resetSession();
+  $('#hudName').textContent=test.name;$('#hudSide').textContent=`${SIDE_NAME[side]} · ${VIEW[view]} · ${S.mode}`;
+  $('#flip').hidden=m==='file';screen('live');msg('Loading…');
+  try{
+    if(m==='live'){
+      if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error('The live camera only works when this page is opened from an https:// web address. Use “Upload a video” instead.');
+      await Promise.all([loadModel(),openCam()]);try{wake=await navigator.wakeLock?.request('screen')}catch{}
+    }else{await loadModel();if(fileUrl)URL.revokeObjectURL(fileUrl);fileUrl=URL.createObjectURL(file);video.srcObject=null;video.src=fileUrl;$('#stage').classList.remove('mirror');await video.play()}
+    sizeCanvases();startRec();msg(txt(test.move,view));say(txt(test.move,view).split('.')[0]);run=true;loop();
+  }catch(e){stopCam();screen('prep');const el=$('#pErr');el.textContent=e.message||String(e);el.hidden=false}}
+function sizeCanvases(){const W=video.videoWidth,H=video.videoHeight;if(!W)return;cv.width=W;cv.height=H;const k=Math.min(1,720/Math.max(W,H));comp.width=Math.round(W*k/2)*2;comp.height=Math.round(H*k/2)*2;smooth=null}
+const loop=()=>video.requestVideoFrameCallback?video.requestVideoFrameCallback(tick):requestAnimationFrame(tick);
+function tick(){if(!run)return;
+  try{if(video.readyState>=2&&video.videoWidth){if(cv.width!==video.videoWidth||cv.height!==video.videoHeight)sizeCanvases();
+    const ts=Math.max(lastTs+1,performance.now());lastTs=ts;handle(LM.obj.detectForVideo(video,ts));compose()}}catch(e){console.warn(e)}
+  loop()}
+video.addEventListener('ended',()=>{if(run&&mode==='file'){run=false;msg(peak!=null?`Video finished. Peak ${fmtV(test,peak)} — press Save.`:'Video finished — no clear reading. Try a clip filmed from the view shown.',peak!=null?'good':'bad')}});
+
+const mirrored=()=>mode==='live'&&S.cam==='user';
+function handle(res){
+  const L=res.landmarks&&res.landmarks[0];g.clearRect(0,0,cv.width,cv.height);
+  if(!L){smooth=null;msg(view==='back'?'Step into the frame, back to the camera':view==='front'?'Step into the frame, facing the camera':'Step into the frame, side-on');return}
+  const W=cv.width,H=cv.height;
+  let P=fixSides(L.map(p=>({x:p.x*W,y:p.y*H,v:p.visibility??1})),view,W);
+  if(smooth)P=P.map((p,i)=>({x:smooth[i].x+.6*(p.x-smooth[i].x),y:smooth[i].y+.6*(p.y-smooth[i].y),v:smooth[i].v+.25*(p.v-smooth[i].v)}));
+  smooth=P;
+  const m=test.measure(P,side,view);render(g,P,m,W,H);
+  if(m.lost){msg(`Can’t see the ${SIDE_NAME[side].toLowerCase()} ${partName(m.lost)} clearly — ${view==='front'?'face the camera':view==='back'?'back to the camera, arms clear of the body':'turn that side to the camera'}`,'bad');return}
+  // compensation: compare posture now with how they stood at the start
+  let flags=[];try{const p=posture(P,side,view);if(postN<6){postN++;if(postN===6)post0=p}else flags=compCheck(test.comp,post0,p)}catch{}
+  vals.push(m.val);if(vals.length>5)vals.shift();cur=[...vals].sort((a,b)=>a-b)[vals.length>>1];
+  $('#hudNow').textContent=fmtV(test,cur);
+  if(vals.length>=3&&(peak==null||cur>peak)){peak=cur;peakFlags=flags;$('#hudPeak').textContent=fmtV(test,peak);$('#save').disabled=false;$('#save').textContent=`Save ${fmtV(test,peak)}`;
+    const now=performance.now();if(now-lastSnapAt>120){lastSnapAt=now;grabSnap()}}
+  if(m.warn)msg(m.warn,'bad');else if(flags.length)msg(COMP[flags[0]].live,'bad');
+  else if(peak!=null&&cur<peak-(isLvl(test)?8:15))msg(`Peak ${fmtV(test,peak)}. Go again to beat it, or press Save.${recFull?' (Video stopped at 90 s.)':''}`);
+  else msg((rec?'● ':'')+txt(test.move,view))}
+const PART={11:'shoulder',12:'shoulder',13:'elbow',14:'elbow',15:'wrist',16:'wrist',23:'hip',24:'hip',25:'knee',26:'knee',27:'ankle',28:'ankle',29:'heel',30:'heel',31:'foot',32:'foot',7:'ear',8:'ear',0:'face'};
+const partName=l=>[...new Set(l.map(i=>PART[i]||'body'))].slice(0,2).join(' and ');
+
+// ── drawing: Form Coach skeleton + live protractor (or spine ruler) ──
+function render(c,P,m,W,H){
+  const mx=p=>mirrored()?{x:W-p.x,y:p.y,v:p.v}:p,Q=P.map(mx),fx=v=>mirrored()?[-v[0],v[1]]:v;
+  const lw=Math.max(3,W/180),act=new Set(m.act||[]);c.lineCap='round';
+  for(const[a,b]of BONES){if(Q[a].v<.3||Q[b].v<.3)continue;const on=act.has(a)&&act.has(b);
+    c.strokeStyle=on?'#ff3b55':'rgba(255,255,255,.55)';c.lineWidth=on?lw*1.6:lw;c.beginPath();c.moveTo(Q[a].x,Q[a].y);c.lineTo(Q[b].x,Q[b].y);c.stroke()}
+  for(const i of[0,...BONES.flat()]){if(Q[i].v<.3)continue;c.fillStyle=act.has(i)?'#fff':'rgba(255,255,255,.7)';c.beginPath();c.arc(Q[i].x,Q[i].y,act.has(i)?lw*1.4:lw,0,7);c.fill()}
+  if(m.lost)return;
+  if(isLvl(test))return ruler(c,mx(m.c),fx(m.ax),mx(m.hand),m.val,peak,lw);
+  const C=mx(m.c),E=mx(m.end),R=Math.max(Math.min(W,H)*.14,Math.min(Math.hypot(E.x-C.x,E.y-C.y)*.85,Math.min(W,H)*.32));
+  protractor(c,C.x,C.y,R,fx(m.ref),fx(m.pos),m.val,peak,lw)}
+function protractor(c,cx,cy,R,ref,pos,val,pk,lw){
+  const a0=Math.atan2(ref[1],ref[0]),dir=(ref[0]*pos[1]-ref[1]*pos[0])>=0?1:-1,A=d=>a0+dir*d*Math.PI/180;
+  const at=(d,r)=>[cx+Math.cos(A(d))*r,cy+Math.sin(A(d))*r],arc=(d1,d2,r)=>{c.beginPath();c.arc(cx,cy,r,A(d1),A(d2),dir<0)};
+  const span=test.span,band=R*.16;
+  c.fillStyle='rgba(11,13,16,.42)';c.beginPath();c.moveTo(cx,cy);c.arc(cx,cy,R+band*2.3,A(0),A(span),dir<0);c.closePath();c.fill();
+  c.lineCap='butt';c.lineWidth=band;
+  for(const[d1,d2,col]of[[0,test.func,'rgba(214,31,58,.75)'],[test.func,test.norm*.9,'rgba(217,138,0,.8)'],[test.norm*.9,span,'rgba(31,157,85,.8)']]){if(d2<=d1)continue;c.strokeStyle=col;arc(d1,Math.min(d2,span),R);c.stroke()}
+  const step=span<=70?20:30;
+  c.strokeStyle='#fff';c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.font=`700 ${Math.max(12,R*.11)}px "Barlow Condensed",sans-serif`;
+  for(let d=0;d<=span;d+=5){const big=d%step===0,mid=d%10===0,i=R-band/2,o=i-(big?band*1.2:mid?band*.75:band*.4);
+    c.lineWidth=big?lw*.55:lw*.3;const p1=at(d,i),p2=at(d,o);c.beginPath();c.moveTo(...p1);c.lineTo(...p2);c.stroke();
+    if(big){const t=at(d,R+band*1.55);c.lineWidth=lw*.8;c.strokeStyle='rgba(0,0,0,.6)';c.strokeText(d+'°',...t);c.fillText(d+'°',...t);c.strokeStyle='#fff'}}
+  c.setLineDash([lw*2,lw*1.6]);c.lineWidth=lw*.7;c.strokeStyle='rgba(255,255,255,.85)';c.beginPath();c.moveTo(cx,cy);c.lineTo(...at(0,R+band*.5));c.stroke();c.setLineDash([]);
+  const v=Math.min(val,span+20);
+  c.fillStyle='rgba(255,59,85,.28)';c.beginPath();c.moveTo(cx,cy);c.arc(cx,cy,R*.62,A(0),A(v),dir<0);c.closePath();c.fill();
+  c.strokeStyle='#ff3b55';c.lineWidth=lw*.9;arc(0,v,R*.62);c.stroke();
+  if(pk!=null){c.strokeStyle='#ffd23f';c.lineWidth=lw*.9;c.beginPath();c.moveTo(...at(pk,R*.2));c.lineTo(...at(pk,R+band*.7));c.stroke();c.fillStyle='#ffd23f';c.beginPath();c.arc(...at(pk,R+band*.7),lw*1.1,0,7);c.fill()}
+  c.lineCap='round';c.strokeStyle='#fff';c.lineWidth=lw*1.1;c.beginPath();c.moveTo(cx,cy);c.lineTo(...at(v,R+band*.5));c.stroke();
+  c.fillStyle='#fff';c.beginPath();c.arc(cx,cy,lw*1.3,0,7);c.fill();
+  const lp=at(v/2,R*.36),fs=Math.max(22,R*.3);c.font=`700 ${fs}px "Barlow Condensed",sans-serif`;
+  c.lineWidth=fs*.14;c.strokeStyle='rgba(0,0,0,.65)';c.strokeText(Math.round(val)+'°',...lp);c.fillStyle='#fff';c.fillText(Math.round(val)+'°',...lp)}
+function ruler(c,hm,ax,hand,val,pk,lw){ // spine levels up the back, hand height marked
+  const L=Math.hypot(ax[0],ax[1])||1,u=[ax[0]/L,ax[1]/L],n=[-u[1],u[0]],at=(f,o=0)=>[hm.x+ax[0]*f/100+n[0]*o,hm.y+ax[1]*f/100+n[1]*o],w=L*.16;
+  const zone=(f1,f2,col)=>{c.strokeStyle=col;c.lineWidth=w*.35;c.lineCap='butt';c.beginPath();c.moveTo(...at(f1,-w*.9));c.lineTo(...at(f2,-w*.9));c.stroke()};
+  c.fillStyle='rgba(11,13,16,.42)';c.beginPath();c.moveTo(...at(-4,-w*1.4));c.lineTo(...at(92,-w*1.4));c.lineTo(...at(92,w*3.2));c.lineTo(...at(-4,w*3.2));c.closePath();c.fill();
+  zone(0,test.func,'rgba(214,31,58,.8)');zone(test.func,test.norm*.9,'rgba(217,138,0,.85)');zone(test.norm*.9,88,'rgba(31,157,85,.85)');
+  c.strokeStyle='#fff';c.fillStyle='#fff';c.lineWidth=lw*.5;c.font=`700 ${Math.max(13,w*.42)}px "Barlow Condensed",sans-serif`;c.textBaseline='middle';c.textAlign='left';
+  for(const[nm,f]of LEVELS){c.beginPath();c.moveTo(...at(f,-w*.6));c.lineTo(...at(f,w*.6));c.stroke();if(nm==='T12')continue;const t=at(f,w*.9);c.lineWidth=lw*.8;c.strokeStyle='rgba(0,0,0,.6)';c.strokeText(nm,...t);c.fillText(nm,...t);c.strokeStyle='#fff';c.lineWidth=lw*.5}
+  if(pk!=null){c.strokeStyle='#ffd23f';c.lineWidth=lw*.9;c.beginPath();c.moveTo(...at(pk,-w*1.2));c.lineTo(...at(pk,w*.6));c.stroke()}
+  c.strokeStyle='#ff3b55';c.lineWidth=lw*1.2;c.lineCap='round';c.beginPath();c.moveTo(...at(val,-w*1.2));c.lineTo(hand.x,hand.y);c.stroke();
+  c.fillStyle='#fff';c.beginPath();c.arc(hand.x,hand.y,lw*1.6,0,7);c.fill();
+  const lp=at(val,w*2.2),fs=Math.max(24,w*.9);c.font=`700 ${fs}px "Barlow Condensed",sans-serif`;c.lineWidth=fs*.14;c.strokeStyle='rgba(0,0,0,.65)';c.strokeText(levelName(val),...lp);c.fillStyle='#fff';c.fillText(levelName(val),...lp)}
+function grabSnap(){const W=video.videoWidth,H=video.videoHeight;if(!W)return;const k=Math.min(1,480/Math.max(W,H));
+  snapCv.width=Math.round(W*k);snapCv.height=Math.round(H*k);const s=snapCv.getContext('2d');
+  s.save();if(mirrored()){s.translate(snapCv.width,0);s.scale(-1,1)}s.drawImage(video,0,0,snapCv.width,snapCv.height);s.restore();
+  s.drawImage(cv,0,0,snapCv.width,snapCv.height);snap=true}
+
+$('#resetPk').onclick=async()=>{resetSession();if(rec){await stopRec();startRec()}msg('Reset — video restarted. '+txt(test.move,view))};
+$('#flip').onclick=async()=>{S.cam=S.cam==='user'?'environment':'user';store.set('settings',S);segInit('#camSeg','cam');try{await openCam();smooth=null}catch(e){msg(e.message,'bad')}};
+$('#quit').onclick=async()=>{await stopRec();stopCam();openPrep(test.key)};
+let tempVid=null; // the video of a test that isn't saved to a client
+$('#save').onclick=async()=>{if(peak==null)return;$('#save').disabled=true;
+  const r={id:'r'+Date.now().toString(36),test:test.key,side,view,mode:S.mode,val:Math.round(peak*10)/10,date:new Date().toISOString(),flags:peakFlags.slice()};
+  if(!isLvl(test))r.val=Math.round(peak);
+  if(snap)try{r.thumb=snapCv.toDataURL('image/jpeg',.62)}catch{}
+  const blob=await stopRec();stopCam();say(isLvl(test)?levelName(peak):`${Math.round(peak)} degrees`);
+  const c=client();tempVid=null;
+  if(blob){if(c){try{await VDB.put(r.id,blob);r.vid=true;navigator.storage?.persist?.()}catch{r.vid=false}}else tempVid=blob}
+  if(c){c.results.push(r);const same=sameKind(c,r);for(const o of same.slice(0,-3))if(o!==baseOf(c,r))delete o.thumb;saveDB()}
+  showResult(r,!c)};
+
+// ── static gauges (results and progress) ──
+function protSVG(t,lines,opt={}){
+  const span=t.span,R=100,band=14,P=(d,r)=>[Math.cos(Math.PI-d*Math.PI/180)*r,-Math.sin(Math.PI-d*Math.PI/180)*r];
+  const xs=[],ys=[];for(let d=0;d<=span;d+=5){const p=P(d,R+band);xs.push(p[0]);ys.push(p[1])}xs.push(0);ys.push(0);
+  const x0=Math.min(...xs,-R-band)-30,x1=Math.max(...xs,span<120?R*.55:0)+30,y0=Math.min(...ys)-34,y1=Math.max(...ys,0)+(opt.legend?30:18);
+  const arcP=(d1,d2,r)=>{const a=P(d1,r),b=P(d2,r),large=d2-d1>180?1:0;return`M${a[0].toFixed(1)},${a[1].toFixed(1)}A${r},${r} 0 ${large} 1 ${b[0].toFixed(1)},${b[1].toFixed(1)}`};
+  let s=`<path d="M0,0 ${arcP(0,span,R+band/2).replace('M','L')}Z" fill="var(--card)" stroke="var(--line)"/>`;
+  for(const[d1,d2,col]of[[0,t.func,RED],[t.func,t.norm*.9,AMB],[t.norm*.9,span,OKC]])if(d2>d1)s+=`<path d="${arcP(d1,Math.min(d2,span),R)}" fill="none" stroke="${col}" stroke-opacity=".75" stroke-width="${band}"/>`;
+  const step=span<=70?20:30;
+  for(let d=0;d<=span;d+=5){const big=d%step===0,i=R-band/2,o=i-(big?9:d%10===0?6:3),a=P(d,i),b=P(d,o);
+    s+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="var(--ink)" stroke-width="${big?1.3:.6}"/>`;
+    if(big&&d>0){const p=P(d,R-band-12);s+=`<text x="${p[0].toFixed(1)}" y="${(p[1]+3.5).toFixed(1)}" font-size="10" text-anchor="middle" fill="var(--mut)" font-family="Inter,sans-serif">${d}°</text>`}}
+  const nz=P(t.norm,R+band/2+2),nz2=P(t.norm,R-band/2-2);s+=`<line x1="${nz[0]}" y1="${nz[1]}" x2="${nz2[0]}" y2="${nz2[1]}" stroke="var(--ink)" stroke-width="2.4"/>`;
+  s+=`<line x1="0" y1="0" x2="${P(0,R+band/2)[0]}" y2="0" stroke="var(--mut)" stroke-dasharray="4 3"/>`;
+  const used=[];for(const l of lines){const v=Math.min(l.val,span+15),e=P(v,R+band/2);let lr=R+band+8;while(used.some(u=>Math.abs(u[0]-v)<9&&u[1]===lr))lr+=15;used.push([v,lr]);
+    if(l.fill)s+=`<path d="M0,0 L${P(0,R*.6).join(',')} ${arcP(0,v,R*.6).replace(/^M[^A]*/,'')}Z" fill="${l.col}" fill-opacity=".18"/>`;
+    s+=`<line x1="0" y1="0" x2="${e[0].toFixed(1)}" y2="${e[1].toFixed(1)}" stroke="${l.col}" stroke-width="${l.w||3}" stroke-linecap="round"${l.dash?` stroke-dasharray="${l.dash}"`:''}/>`;
+    if(l.label){const p=P(v,lr);s+=`<text x="${p[0].toFixed(1)}" y="${(p[1]+4).toFixed(1)}" font-size="12" font-weight="700" text-anchor="middle" fill="${l.col}" font-family="Inter,sans-serif">${esc(l.label)}</text>`}}
+  s+=`<circle r="4" fill="var(--ink)"/>`;
+  if(opt.legend)s+=`<text x="${x0+4}" y="${y1-6}" font-size="10" fill="var(--mut)" font-family="Inter,sans-serif">▮ full ${t.norm}° · functional ${t.func}°</text>`;
+  return`<svg class="prot" viewBox="${x0.toFixed(0)} ${y0.toFixed(0)} ${(x1-x0).toFixed(0)} ${(y1-y0).toFixed(0)}" role="img" aria-label="${esc(opt.aria||'')}">${s}</svg>`}
+function rulerSVG(t,lines,opt={}){ // a strip of spine levels, bottom = buttock, top = T4
+  const top=14,bot=196,Y=f=>bot-(f/85)*(bot-top),x=70;let s='';
+  for(const[f1,f2,col]of[[0,t.func,RED],[t.func,t.norm*.9,AMB],[t.norm*.9,85,OKC]])s+=`<rect x="${x-6}" y="${Y(f2)}" width="12" height="${Y(f1)-Y(f2)}" fill="${col}" opacity=".75"/>`;
+  for(const[nm,f]of LEVELS)s+=`<line x1="${x-10}" x2="${x+10}" y1="${Y(f)}" y2="${Y(f)}" stroke="var(--ink)" stroke-width="${f===t.norm?2.4:1}"/>`+(nm==='T12'?'':`<text x="${x-16}" y="${Y(f)+3.5}" font-size="10" text-anchor="end" fill="var(--mut)" font-family="Inter,sans-serif">${nm}</text>`);
+  const used=[];lines.forEach(l=>{let dx=0;while(used.some(u=>Math.abs(u[0]-l.val)<5&&u[1]===dx))dx+=54;used.push([l.val,dx]);const y=Y(Math.min(l.val,85));
+    s+=`<line x1="${x-8}" x2="${x+26+dx}" y1="${y}" y2="${y}" stroke="${l.col}" stroke-width="${l.w||3}"${l.dash?` stroke-dasharray="${l.dash}"`:''}/>${l.label?`<text x="${x+30+dx}" y="${y+4}" font-size="12" font-weight="700" fill="${l.col}" font-family="Inter,sans-serif">${esc(l.label)}</text>`:''}`});
+  return`<svg class="prot" viewBox="0 0 220 ${opt.legend?222:208}" role="img" aria-label="${esc(opt.aria||'')}" style="max-width:360px">${s}${opt.legend?`<text x="4" y="216" font-size="10" fill="var(--mut)" font-family="Inter,sans-serif">Typical reach ${levelName(t.norm)} · functional ${levelName(t.func)} (approx. levels)</text>`:''}</svg>`}
+const gauge=(t,l,o)=>isLvl(t)?rulerSVG(t,l,o):protSVG(t,l,o);
+
+// ── results ──
+let shown=null,urls=[];
+const freeUrls=()=>{urls.forEach(u=>URL.revokeObjectURL(u));urls=[]};
+const objUrl=b=>{const u=URL.createObjectURL(b);urls.push(u);return u};
+async function vidOf(r){if(r===shown&&tempVid&&!r.vid)return tempVid;if(!r.vid)return null;const b=await VDB.get(r.id);return b||null}
+async function showResult(r,guest){
+  freeUrls();const t=TESTS[r.test],c=guest?null:client(),list=sameKind(c,r),before=list.filter(h=>h.date<r.date),prev=before.at(-1),
+    base=baseOf(c,r),isBase=base&&base.id===r.id,oth=c?c.results.filter(x=>x.test===r.test&&x.side!==r.side&&viewOf(x)===viewOf(r)&&modeOf(x)===modeOf(r)).sort(byDate).at(-1):null,
+    rt=rate(t,r.val),pct=Math.round(r.val/t.norm*100);
+  test=t;shown=r;
+  $('#rName').textContent=`${t.name} · ${SIDE_NAME[r.side]}`;
+  $('#rWho').innerHTML=esc([c?c.name:'Not saved (no client chosen)',fmtD(r.date),VIEW[viewOf(r)],modeOf(r)==='passive'?'passive':'active'].join(' · '))+(isBase?' <span class="tg b">Baseline</span>':'');
+  const lines=[];if(base&&!isBase)lines.push({val:base.val,col:'var(--mut)',w:2,dash:'5 4',label:`base ${fmtV(t,base.val)}`});
+  if(oth)lines.push({val:oth.val,col:'var(--ink)',w:2,dash:'2 3',label:`${oth.side} ${fmtV(t,oth.val)}`});
+  lines.push({val:r.val,col:RED,w:4,fill:true,label:fmtV(t,r.val)});
+  $('#rProt').innerHTML=gauge(t,lines,{legend:true,aria:fmtV(t,r.val)});
+  // this test's video (or the still if there's no video)
+  const vb=await vidOf(r),rv=$('#rVid'),img=$('#rSnap');
+  if(vb){rv.src=objUrl(vb);rv.hidden=false;img.hidden=true}else{rv.removeAttribute('src');rv.hidden=true;if(r.thumb){img.src=r.thumb;img.hidden=false}else img.hidden=true}
+  $('#rVidBtns').hidden=!vb;$('#rVidNote').textContent=vb?'':S.rec==='on'?'':'Video recording is off (home screen).';
+  $('#rVal').textContent=fmtV(t,r.val);const vd=$('#rVerdict');vd.textContent=rt.txt;vd.style.background=rt.col;
+  const lv=isLvl(t);
+  $('#rSum').innerHTML=lv?(rt.k==='full'?`Thumb reached about <b>${levelName(r.val)}</b> — a typical full reach (${levelName(t.norm)}).`:rt.k==='func'?`Thumb reached about <b>${levelName(r.val)}</b>. Enough for most daily tasks; typical reach is ${levelName(t.norm)}.`:`Thumb reached about <b>${levelName(r.val)}</b>, below ${levelName(t.func)} — tucking in a shirt, fastening a bra or wiping can be hard. Levels are estimated from body proportions.`)
+    :rt.k==='full'?`${pct}% of a typical full range (${t.norm}°). Keep it with a little maintenance work.`:
+    rt.k==='func'?`${pct}% of a typical full range (${t.norm}°). Above the ${t.func}° needed for everyday tasks, with <b>${t.norm-Math.round(r.val)}°</b> still to gain.`:
+    `${pct}% of a typical full range. Below the <b>${t.func}°</b> functional minimum — everyday tasks that use this movement are likely to be harder. If it’s painful or very stiff, get it checked.`;
+  const st=(v,lab,col)=>`<div><b${col?` style="color:${col}"`:''}>${v}</b><span>${lab}</span></div>`,cc=x=>x==null?null:x.n>0?OKC:x.n<0?RED:null;
+  const chB=base&&!isBase?change(t,base.val,r.val):null,chP=prev&&prev!==base?change(t,prev.val,r.val):null,chO=oth?change(t,oth.val,r.val):null;
+  $('#rStats').innerHTML=st(lv?levelName(t.norm):pct+'%',lv?'typical reach':'of full range')+st(chB?chB.txt:'–',chB?'since baseline '+fmtD(base.date):isBase?'this is the baseline':'first test',cc(chB))
+    +st(chP?chP.txt:'–',chP?'since '+fmtD(prev.date):'since last test',cc(chP))+st(chO?chO.txt:'–',oth?'vs '+SIDE_NAME[oth.side].toLowerCase():'other side not tested',chO&&Math.abs(chO.n)>=(lv?2:10)?RED:null);
+  $('#rFlags').innerHTML=r.flags&&r.flags.length?`<div class="flag"><b>Compensation seen at the peak:</b> ${r.flags.map(f=>COMP[f].txt).join(', ')}. The true joint range is probably a little less — retest with that held still.</div>`:'';
+  $('#rLimits').innerHTML=`<b>What usually limits it:</b> ${esc(t.limits)}${chO&&Math.abs(chO.n)>=(lv?2:10)?`<br><b style="color:${RED}">${Math.abs(chO.n)}${lv?(Math.abs(chO.n)===1?' level':' levels'):'°'} difference between sides</b> — work the ${chO.n<0?'this':'other'} side more, and keep an eye on it.`:''}`;
+  // baseline vs now
+  $('#cmpWrap').hidden=!(base&&!isBase);
+  if(base&&!isBase){$('#cmpGain').textContent=chB.txt;$('#cmpGain').style.color=cc(chB)||'inherit';
+    const days=Math.round((new Date(r.date)-new Date(base.date))/864e5);$('#cmpTxt').textContent=`${fmtV(t,base.val)} → ${fmtV(t,r.val)} over ${days<14?days+' days':Math.round(days/7)+' weeks'}`;
+    const bv=await vidOf(base),nv=vb;
+    const fig=(x,b,lab)=>`<figure>${b?`<video playsinline muted controls preload="metadata" src="${objUrl(b)}#t=0.1"></video>`:x.thumb?`<img src="${x.thumb}" alt="">`:'<div class="mut small" style="padding:20px 6px">No video or picture saved</div>'}<figcaption><b>${fmtV(t,x.val)}</b>${lab} · ${fmtD(x.date)}</figcaption></figure>`;
+    $('#cmp').innerHTML=fig(base,bv,'Baseline')+fig(r,nv,'Now');$('#playBoth').hidden=!(bv||nv)}
+  // notes
+  const o=r.obs||{};const fl=$('#obsFlags');fl.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',!!o[b.dataset.v]));
+  $('#obsEnd').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',o.end===b.dataset.v));$('#obsNote').value=o.note||'';
+  $('#obsWrap').hidden=!c;$('#setBase').hidden=!!isBase;$('#baseNote').textContent=isBase?`This is the baseline for ${SIDE_NAME[r.side].toLowerCase()} ${VIEW_SHORT[viewOf(r)].toLowerCase()} ${modeOf(r)} tests.`:'Use this if the first test was filmed badly.';
+  // drills
+  const older=isOlder(c),ds=[...t.drills].sort((a,b)=>older?(b.easy?1:0)-(a.easy?1:0):0);
+  $('#rPlan').textContent=rt.k==='full'?'Maintenance: pick one or two, 2–3 times a week.':older?'Start with the gentle versions, daily if comfortable, always in a pain-free range. Retest in 2–4 weeks.':'Do 2–3 of these daily or before training, then strengthen through the new range. Retest in 2–4 weeks.';
+  $('#rDrills').innerHTML=ds.map(d=>`<div class="drill${d.easy?' easy':''}"><h3>${esc(d.n)} <small>${esc(d.dose)}</small>${d.easy?' <span class="tag">Gentle start</span>':''}</h3><p>${esc(d.how)}</p></div>`).join('');
+  $('#rOther').textContent=`Test ${SIDE_NAME[r.side==='L'?'R':'L'].toLowerCase()} side`;
+  screen('result')}
+function saveObs(){const r=shown,c=client();if(!r||!c)return;r.obs=r.obs||{};saveDB()}
+$('#obsFlags').onclick=e=>{const b=e.target.closest('button');if(!b||!shown)return;shown.obs=shown.obs||{};shown.obs[b.dataset.v]=!shown.obs[b.dataset.v];b.setAttribute('aria-pressed',shown.obs[b.dataset.v]);saveObs()};
+$('#obsEnd').onclick=e=>{const b=e.target.closest('button');if(!b||!shown)return;shown.obs=shown.obs||{};shown.obs.end=shown.obs.end===b.dataset.v?'':b.dataset.v;$('#obsEnd').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',shown.obs.end===x.dataset.v));saveObs()};
+$('#obsNote').onchange=e=>{if(!shown)return;shown.obs=shown.obs||{};shown.obs.note=e.target.value.trim();saveObs()};
+$('#setBase').onclick=()=>{const c=client(),r=shown;if(!c||!r)return;for(const x of sameKind(c,r))delete x.base;r.base=true;saveDB();showResult(r)};
+$('#playBoth').onclick=()=>{const vs=[...document.querySelectorAll('#cmp video')];vs.forEach(v=>{v.currentTime=0;v.play().catch(()=>{})})};
+$('#rBack').onclick=()=>{freeUrls();screen('home');renderGrid()};
+$('#rRetest').onclick=()=>{S.side=shown.side;S.mode=modeOf(shown);S.views[shown.test]=viewOf(shown);store.set('settings',S);openPrep(shown.test)};
+$('#rOther').onclick=()=>{S.side=shown.side==='L'?'R':'L';S.mode=modeOf(shown);S.views[shown.test]=viewOf(shown);store.set('settings',S);openPrep(shown.test)};
+async function shareFile(blob,name,text){const file=new File([blob],name,{type:blob.type});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return'shared'}}catch(e){if(e&&e.name==='AbortError')return'cancel'}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return'downloaded'}
+const fileBase=r=>{const c=client(),d=r.date.slice(0,10);return`Mobility-${(c?c.name.replace(/[^\w]+/g,'-'):'test')}-${r.test}-${r.side}-${d}`};
+const summary=r=>{const t=TESTS[r.test],c=client(),rt=rate(t,r.val),b=baseOf(c,r),ch=b&&b.id!==r.id?change(t,b.val,r.val):null;
+  return`${c?c.name+' — ':''}${t.name} (${SIDE_NAME[r.side].toLowerCase()}), ${fmtD(r.date)}: ${fmtV(t,r.val)} · ${rt.txt}${ch?` · ${ch.txt} since baseline (${fmtV(t,b.val)} on ${fmtD(b.date)})`:''}. Measured with Mobility Coach.`};
+$('#rSaveVid').onclick=async()=>{const b=await vidOf(shown);if(!b)return;const res=await shareFile(b,fileBase(shown)+(b.type.includes('mp4')?'.mp4':'.webm'),summary(shown));
+  $('#rVidNote').textContent=res==='downloaded'?'Saved to your Downloads.':/iP(hone|ad)/.test(navigator.userAgent)&&res==='shared'?'Choose “Save Video” to put it in Photos.':''};
+$('#rShare').onclick=async()=>{const r=shown,text=summary(r);
+  try{if(r.thumb){const b=await(await fetch(r.thumb)).blob();const res=await shareFile(b,fileBase(r)+'.jpg',text);if(res!=='downloaded')return}
+    else if(navigator.share){await navigator.share({text});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text);$('#rShare').textContent='Copied'}catch{}};
+
+// ── client progress ──
+function openClient(){const c=client();if(!c)return;freeUrls();
+  $('#cName').textContent=c.name;$('#cNotes').textContent=[c.age?`Age ${c.age}`:'',c.notes].filter(Boolean).join(' · ');$('#cMsg').innerHTML='';$('#editClient').hidden=true;
+  const tested=Object.values(TESTS).filter(t=>c.results.some(r=>r.test===t.key)).sort((a,b)=>GROUPS.findIndex(g=>g[0]===a.group)-GROUPS.findIndex(g=>g[0]===b.group)||a.order-b.order);
+  $('#cTests').innerHTML=tested.length?tested.map(t=>{const L=resultsFor(c,t.key,'L'),R=resultsFor(c,t.key,'R'),l=L.at(-1),r=R.at(-1),bl=l&&baseOf(c,l),br=r&&baseOf(c,r);
+    const lines=[];if(br&&br.id!==r.id)lines.push({val:br.val,col:'var(--ink)',w:1.6,dash:'4 3'});if(bl&&bl.id!==l.id)lines.push({val:bl.val,col:RED,w:1.6,dash:'4 3'});
+    if(r)lines.push({val:r.val,col:'var(--ink)',w:3,label:`R ${fmtV(t,r.val)}`});if(l)lines.push({val:l.val,col:RED,w:3,label:`L ${fmtV(t,l.val)}`});
+    const tr=(arr,lab)=>arr.length?`<div class="tl">${lab} — ${arr.length} test${arr.length>1?'s':''}</div><div class="trend">${arr.slice(-14).map(x=>`<i style="height:${Math.max(8,Math.min(100,x.val/t.span*100))}%;background:${rate(t,x.val).col}" title="${fmtV(t,x.val)} ${fmtD(x.date)}"></i>`).join('')}</div>`:'';
+    const bn=(x,b)=>{if(!x)return'–';if(!b||b.id===x.id)return fmtV(t,x.val);const ch=change(t,b.val,x.val);return`${fmtV(t,b.val)}→${fmtV(t,x.val)} <span style="color:${ch.n>0?OKC:ch.n<0?RED:'inherit'}">${ch.txt}</span>`};
+    const asym=l&&r?change(t,r.val,l.val):null,all=[...L,...R].sort((a,b)=>a.date<b.date?1:-1);
+    return`<div class="lift"><h3>${t.name}</h3>${gauge(t,lines,{aria:`${t.name}: left ${l?fmtV(t,l.val):'not tested'}, right ${r?fmtV(t,r.val):'not tested'}`})}
+      <div class="nums"><div><b>${bn(l,bl)}</b>Left: baseline → now</div><div><b>${bn(r,br)}</b>Right: baseline → now</div></div>
+      ${asym&&Math.abs(asym.n)>=(isLvl(t)?2:10)?`<div class="asym">${Math.abs(asym.n)}${isLvl(t)?(Math.abs(asym.n)===1?' level':' levels'):'°'} difference left to right</div>`:''}${tr(L,'Left')}${tr(R,'Right')}
+      <details class="hist"><summary>History (${all.length})</summary>${all.map(x=>`<div class="sess"><button class="open" data-id="${esc(x.id)}">${fmtD(x.date)} · ${SIDE_NAME[x.side]} · ${VIEW_SHORT[viewOf(x)]}${modeOf(x)==='passive'?' · passive':''}${baseOf(c,x)?.id===x.id?'<span class="tg b">Baseline</span>':''}${x.vid?'<span class="tg">Video</span>':''}</button><span class="sc" style="color:${rate(t,x.val).col}">${fmtV(t,x.val)}</span><button class="del" data-id="${esc(x.id)}" aria-label="Delete">Delete</button></div>`).join('')}</details></div>`}).join('')
+    :`<p class="mut">No tests yet. Pick a test on the home screen to start.</p>`;
+  screen('client')}
+$('#cTests').onclick=async e=>{const c=client(),d=e.target.closest('.del'),o=e.target.closest('.open');
+  if(d){if(!confirm('Delete this result and its video?'))return;c.results=c.results.filter(r=>r.id!==d.dataset.id);await VDB.del(d.dataset.id);saveDB();openClient()}
+  else if(o){const r=c.results.find(x=>x.id===o.dataset.id);if(r)showResult(r)}};
+$('#cBack').onclick=()=>{screen('home');renderGrid()};
+$('#cEdit').onclick=()=>{const c=client();$('#ecName').value=c.name;$('#ecAge').value=c.age||'';$('#ecNotes').value=c.notes||'';$('#editClient').hidden=false};
+$('#ecCancel').onclick=()=>{$('#editClient').hidden=true};
+$('#editClient').onsubmit=e=>{e.preventDefault();const c=client();c.name=$('#ecName').value.trim()||c.name;c.age=$('#ecAge').value;c.notes=$('#ecNotes').value.trim();saveDB();renderClientBar();openClient()};
+$('#cDelete').onclick=async()=>{const c=client();if(!confirm(`Delete ${c.name}, all their results and videos from this phone?`))return;for(const r of c.results)await VDB.del(r.id);DB.list=DB.list.filter(x=>x.id!==c.id);DB.current='';saveDB();renderClientBar();renderGrid();screen('home')};
+$('#cCopy').onclick=async()=>{const c=client(),out=[`${c.name} — mobility summary (${fmtD(new Date().toISOString())})`];
+  for(const t of Object.values(TESTS))for(const sd of['L','R']){const x=resultsFor(c,t.key,sd).at(-1);if(!x)continue;const b=baseOf(c,x),ch=b&&b.id!==x.id?change(t,b.val,x.val):null;
+    out.push(`${t.name} ${SIDE_NAME[sd].toLowerCase()}: ${fmtV(t,x.val)} (${rate(t,x.val).txt.toLowerCase()})${ch?`, ${ch.txt} since ${fmtD(b.date)}`:''}`)}
+  const tx=out.join('\n');try{await navigator.clipboard.writeText(tx);$('#cMsg').innerHTML='<p class="note">Summary copied — paste it into a message or your notes.</p>'}catch{$('#cMsg').innerHTML=`<pre class="note" style="white-space:pre-wrap">${esc(tx)}</pre>`}};
+$('#cExport').onclick=()=>{const blob=new Blob([JSON.stringify({app:'mobility-coach',v:2,exported:new Date().toISOString(),clients:DB.list})],{type:'application/json'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=`mobility-coach-backup-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  $('#cMsg').innerHTML='<p class="note">Backup saved: every client, result, date, note and still picture. Videos aren’t in the backup — save the ones you want to keep from each result.</p>'};
+$('#cImport').onclick=()=>{$('#impFile').value='';$('#impFile').click()};
+$('#impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.clients))throw 0;let n=0,m=0;
+  for(const c of d.clients){if(!c||!Array.isArray(c.results))continue;for(const r of c.results)if(r)r.vid=false;const ex=DB.list.find(x=>x.id===c.id);if(!ex){DB.list.push(c);n++;continue}const ids=new Set(ex.results.map(r=>r.id));for(const r of c.results)if(!ids.has(r.id)){ex.results.push(r);m++}}
+  saveDB();renderClientBar();$('#cMsg').innerHTML=`<p class="note">Imported ${n} new client${n===1?'':'s'} and ${m} extra result${m===1?'':'s'}.</p>`}catch{$('#cMsg').innerHTML='<p class="err">That file isn’t a Mobility Coach backup.</p>'}};
+
+// ── start-up ──
+renderClientBar();renderGrid();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.__mc={TESTS,render,setTest:(k,v)=>{test=TESTS[k];view=v||test.views[0]},setPeak:v=>{peak=v},showResult,VDB,openClient};
+}
+</script>
+</body>
+</html>

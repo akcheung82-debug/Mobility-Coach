@@ -1,0 +1,299 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   MOBILITY COACH: THE TESTS
+   Every range-of-motion test lives here. To add one, copy a block, rename the key,
+   change the numbers and write a measure() function.
+
+   Fields
+     name, group ('shoulder' | 'hip' | 'knee' | 'spine'), order
+     view      'side' | 'front' | 'lying'  (how the phone films the person)
+     norm      typical full range in degrees (AAOS-style adult reference values)
+     func      functional minimum: below this, everyday tasks get harder
+     span      how far the protractor scale runs (degrees)
+     setup     where to put the phone and how to stand
+     move      the cue given while filming
+     limits    the usual reasons the range is short
+     anatomy   card picture (drawn by anatomy.js, same figures as Form Coach)
+     views     camera views offered, first is the default: 'side' 'front' 'back' 'lying'
+               setup / move can be a string, or an object keyed by view
+     comp      compensations to watch for: 'lean' (trunk tips sideways, front/back views),
+               'shrug' (shoulder hitches up), 'arch' / 'stoop' (trunk tips back / forwards, side views)
+     kind      'level' for the hand-behind-back test (reads a spine level, not degrees)
+     measure   (P, side, view) → {val, c, ref, pos, end, act, warn}  or  {lost:[indices]}
+                 P    = the 33 tracked body points, in pixels {x,y,v}
+                 side = 'L' or 'R' (the person's own left or right)
+                 val  = the angle in degrees
+                 c    = protractor centre (the joint), ref = the 0° direction,
+                 pos  = the direction the angle grows in, end = the moving point
+                 act  = tracked points to draw in red
+     drills    ways to improve the range. easy:true marks the gentle version to start
+               older or sore clients on.
+   ═══════════════════════════════════════════════════════════════════════ */
+(()=>{
+// ── maths on 2D points ──
+const sub=(a,b)=>[a.x-b.x,a.y-b.y],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],crs=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(a[0],a[1]);
+const DEG=180/Math.PI,ang=(a,b)=>Math.acos(Math.max(-1,Math.min(1,dot(a,b)/((len(a)*len(b))||1))))*DEG;
+const sang=(a,b,pos)=>{const s=Math.atan2(crs(a,b),dot(a,b))*DEG;return crs(a,pos)>=0?s:-s}; // signed: + towards pos
+const perp=(d,toward)=>{const n=[-d[1],d[0]];return dot(n,toward)>=0?n:[-n[0],-n[1]]};
+const neg=a=>[-a[0],-a[1]],mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2,v:Math.min(a.v,b.v)});
+const IDX={L:{sh:11,el:13,wr:15,hip:23,kn:25,an:27,heel:29,toe:31,ear:7},R:{sh:12,el:14,wr:16,hip:24,kn:26,an:28,heel:30,toe:32,ear:8}};
+const other=s=>s==='L'?'R':'L';
+function pts(P,side,keys,minV=.4){const J=IDX[side],O=IDX[other(side)],o={},lost=[];
+  for(const k of keys){const far=k.startsWith('o'),kk=far?k.slice(1):k,i=far?O[kk]:k==='nose'?0:J[kk];o[k]=P[i];if(!P[i]||P[i].v<minV)lost.push(i)}
+  return lost.length?{lost}:o}
+const facing=(P,J)=>{const n=P[0],e=J.ear;return[n.x-e.x>=0?1:-1,0]}; // which way the person faces in a side view
+const act=(side,keys)=>keys.map(k=>k.startsWith('o')?IDX[other(side)][k.slice(1)]:IDX[side][k]);
+const kneeBend=J=>ang(sub(J.kn,J.hip),sub(J.an,J.kn));
+
+// ── shared measures ──
+function shoulderSagittal(P,side,ext){
+  const J=pts(P,side,['sh','el','wr','hip','ear','nose']);if(J.lost)return J;
+  const D=sub(J.hip,J.sh),Fw=perp(D,facing(P,J)),arm=sub(J.el,J.sh);let t=sang(D,arm,Fw);
+  if(!ext&&t<-150)t+=360;
+  return{val:Math.max(0,ext?-t:t),c:J.sh,ref:D,pos:ext?neg(Fw):Fw,end:J.wr,act:act(side,['sh','el','wr','hip'])}}
+function shoulderRot(P,side,ir,view){
+  if(view==='lying'){ // on the back, arm out at 90°, forearm vertical = 0° (as with a goniometer on a plinth)
+    const J=pts(P,side,['sh','el','wr','hip']);if(J.lost)return J;
+    const up=[0,-1],head=[J.sh.x-J.hip.x>=0?1:-1,0],fo=sub(J.wr,J.el),t=sang(up,fo,head);
+    return{val:Math.max(0,ir?-t:t),c:J.el,ref:up,pos:ir?neg(head):head,end:J.wr,act:act(side,['sh','el','wr'])}}
+  const J=pts(P,side,['sh','el','wr','hip','ear','nose']);if(J.lost)return J;
+  const D=sub(J.hip,J.sh),Up=neg(D),Fw=perp(D,facing(P,J)),fo=sub(J.wr,J.el),t=sang(Fw,fo,Up);
+  const up=len(sub(J.el,J.sh)),fl=len(fo);
+  return{val:Math.max(0,ir?-t:t),c:J.el,ref:Fw,pos:ir?D:Up,end:J.wr,act:act(side,['sh','el','wr']),
+    warn:up>.75*fl?'Elbow out to the side at shoulder height, bent to 90°':''}}
+function hipSagittal(P,side,ext){
+  const J=pts(P,side,['sh','hip','kn','an','ear','nose']);if(J.lost)return J;
+  const D=sub(J.hip,J.sh),Fw=perp(D,facing(P,J)),t=sang(D,sub(J.kn,J.hip),Fw);
+  return{val:Math.max(0,ext?-t:t),c:J.hip,ref:D,pos:ext?neg(Fw):Fw,end:J.kn,act:act(side,['hip','kn','an']),
+    warn:ext&&kneeBend(J)>60?'Keep the knee softly bent, not folded up':''}}
+
+const T={
+// ═════════════ SHOULDER ═════════════
+sh_flex:{name:'Shoulder flexion',group:'shoulder',order:1,views:['side'],comp:['arch'],norm:180,func:120,span:190,
+  setup:'Phone side-on at chest height, 2–3 m away. Stand tall with the tested side nearest the camera, arm by your side.',
+  move:'Thumb up, keep the elbow straight and raise the arm forwards and up as high as it goes. Ribs down — don’t arch the back.',
+  limits:'Tight lats and pecs, a stiff upper back (thoracic spine) that can’t extend, or weak lower traps that can’t rotate the shoulder blade up.',
+  anatomy:{p:{lean:0,thigh:0,shin:0,foot:92,upper:172,fore:174},t:['back','chest'],m:'Lats · pecs · upper back'},
+  measure:(P,s)=>shoulderSagittal(P,s,false),
+  drills:[
+    {n:'Bench lat stretch',dose:'3 × 30–45 s',how:'Kneel, elbows on a bench, hands together with a dowel. Sit the hips back and let the chest sink.'},
+    {n:'Foam-roller thoracic extensions',dose:'2 × 8',how:'Roller across the upper back, hands behind the head. Extend over it, move up a segment, repeat.'},
+    {n:'Wall slides with lift-off',dose:'2 × 10',how:'Forearms on the wall, slide up, then lift the hands off for 2 s at the top. Ribs stay down.'},
+    {n:'Table slides (seated)',dose:'2 × 10, 3 s hold',how:'Sit at a table, hands on a towel, slide forwards as far as is comfortable, hold, return.',easy:true},
+    {n:'Stick-assisted lying flexion',dose:'2 × 10',how:'Lie on your back holding a broom handle. Use both arms to lift it overhead towards the floor.',easy:true}]},
+sh_ext:{name:'Shoulder extension',group:'shoulder',order:2,views:['side'],comp:['stoop'],norm:60,func:40,span:90,
+  setup:'Phone side-on at chest height. Stand tall, tested side to the camera.',
+  move:'Keep the elbow straight and take the arm back behind you as far as it goes, without leaning forwards or rolling the shoulder.',
+  limits:'Tight front delts, pecs and biceps, or a shoulder that rolls forwards (protracted) at rest.',
+  anatomy:{p:{lean:0,thigh:0,shin:0,foot:92,upper:-52,fore:-48},t:['chest','delts','biceps'],m:'Front delts · pecs · biceps'},
+  measure:(P,s)=>shoulderSagittal(P,s,true),
+  drills:[
+    {n:'Hands-behind chest opener',dose:'3 × 20–30 s',how:'Clasp the hands (or a towel) behind the back, squeeze shoulder blades and lift the hands slightly.'},
+    {n:'Bench-dip position stretch',dose:'3 × 20 s',how:'Hands on a bench behind you, slowly sink the hips until a stretch is felt in the front of the shoulders.'},
+    {n:'Prone arm lifts',dose:'2 × 12',how:'Lie face down, arms by sides, palms up. Lift the arms towards the ceiling, hold 2 s.'},
+    {n:'Towel slide behind back',dose:'2 × 10',how:'Standing, hold a towel behind you and gently slide the hands back and up.',easy:true}]},
+sh_abd:{name:'Shoulder abduction',group:'shoulder',order:3,views:['front','back'],comp:['lean','shrug'],norm:180,func:120,span:190,
+  setup:{back:'Phone behind the person at chest height, 2–3 m away, top off or a fitted top so the shoulder blades show. From behind you can see the shoulder blade hitch or wing as the arm goes up.',
+    front:'Phone facing the person at chest height, 2–3 m away, whole upper body and hips in shot.'},
+  move:'Palm up, raise the arm out to the side and up overhead. Don’t lean the body away.',
+  limits:'Tight lats and pecs, shoulder impingement (pinch at 70–120°), or weak rotator cuff and serratus.',
+  anatomy:{front:true,abd:168,noDb:true,t:['delts','traps'],m:'Lats · pecs · lower traps'},
+  measure:(P,side)=>{const J=pts(P,side,['sh','el','wr','hip','osh','ohip']);if(J.lost)return J;
+    const D=sub(mid(J.hip,J.ohip),mid(J.sh,J.osh)),lat=sub(J.sh,J.osh),arm=sub(J.el,J.sh);let a=ang(D,arm);if(dot(arm,lat)<0&&a<90)a=0;
+    return{val:a,c:J.sh,ref:D,pos:perp(D,lat),end:J.wr,act:act(side,['sh','el','wr'])}},
+  drills:[
+    {n:'Wall angels',dose:'2 × 10',how:'Back flat to the wall, arms in a W, slide up to a Y keeping the forearms near the wall.'},
+    {n:'Child’s pose side reach',dose:'3 × 30 s each side',how:'From child’s pose, walk both hands to one side to stretch the lat on the opposite side.'},
+    {n:'Side-lying arm sweeps',dose:'2 × 8 each side',how:'Lie on your side, knees bent, and sweep the top arm in a big arc overhead and back.'},
+    {n:'Pendulum swings',dose:'1 min',how:'Lean on a table with one hand and let the other arm hang and swing gently in circles.',easy:true},
+    {n:'Seated table side slides',dose:'2 × 10',how:'Sit side-on to a table, slide the hand out along it, letting the arm rise.',easy:true}]},
+sh_er:{name:'External rotation at 90°',group:'shoulder',order:4,views:['lying','side'],norm:90,func:45,span:120,
+  setup:{lying:'Lie on the back on a bench or mat, a small towel under the elbow so the upper arm is level with the shoulder. Phone side-on at bench height, level with the shoulder, tested side nearest the camera. The bench steadies the shoulder blade, so this is the more accurate way.',
+    side:'Phone side-on at shoulder height. Stand tall, tested side nearest the camera.'},
+  move:{lying:'Arm out at 90°, elbow bent to 90°, forearm pointing at the ceiling. Let the hand fall back towards the head end of the bench. Keep the shoulder blade and elbow still.',
+    side:'Lift the elbow out to the side to shoulder height, bent to 90°, forearm pointing forwards. Rotate the hand back and up towards the ceiling — keep the elbow where it is.'},
+  limits:'Tight pecs and subscapularis, a stiff front shoulder capsule, or a stiff upper back.',
+  anatomy:{p:{lean:0,thigh:0,shin:0,foot:92,upper:90,fore:178,hand:180},t:['chest','delts'],m:'Pecs · subscapularis · front capsule'},
+  measure:(P,s,v)=>shoulderRot(P,s,false,v),
+  drills:[
+    {n:'Doorway pec stretch at 90°',dose:'3 × 30 s',how:'Forearm on the door frame, elbow at shoulder height. Step through gently.'},
+    {n:'Lying stick-assisted rotation',dose:'2 × 10, 3 s hold',how:'Lie on your back, elbow at 90° out to the side. Use a stick in the other hand to push the forearm back.'},
+    {n:'Side-lying dumbbell rotation',dose:'2 × 12–15',how:'Light dumbbell, towel under the elbow. Rotate the forearm up slowly — strength through the new range.'},
+    {n:'Band rotation, elbow at side',dose:'2 × 15',how:'Elbow tucked in with a rolled towel, rotate the hand out against a light band.',easy:true}]},
+sh_ir:{name:'Internal rotation at 90°',group:'shoulder',order:5,views:['lying','side'],norm:70,func:45,span:100,
+  setup:{lying:'Lie on the back on a bench or mat, a small towel under the elbow. Phone side-on at bench height, level with the shoulder, tested side nearest the camera. Hold the front of the shoulder down lightly so it can’t roll forwards.',
+    side:'Phone side-on at shoulder height. Stand tall, tested side nearest the camera.'},
+  move:{lying:'Arm out at 90°, elbow bent to 90°, forearm pointing at the ceiling. Let the hand fall forwards towards the feet end of the bench, stopping when the shoulder starts to lift.',
+    side:'Elbow out to the side at shoulder height, bent to 90°, forearm pointing forwards. Rotate the hand forwards and down — don’t let the shoulder roll forward.'},
+  limits:'A tight back of the shoulder (posterior capsule, infraspinatus, teres minor) — common in throwers, climbers and heavy pressers.',
+  anatomy:{p:{lean:0,thigh:0,shin:0,foot:92,upper:90,fore:22,hand:22},t:['delts','back'],m:'Rear cuff · posterior capsule'},
+  measure:(P,s,v)=>shoulderRot(P,s,true,v),
+  drills:[
+    {n:'Sleeper stretch',dose:'3 × 30 s, gentle',how:'Lie on the tested side, elbow in front at 90°. Use the other hand to ease the forearm towards the floor.'},
+    {n:'Cross-body stretch',dose:'3 × 30 s',how:'Pull the arm across the chest at shoulder height, keeping the shoulder blade down.'},
+    {n:'Towel internal-rotation stretch',dose:'3 × 20 s',how:'Towel over the shoulder, tested hand behind the back. Pull the towel up with the top hand.'},
+    {n:'Supported cross-body stretch',dose:'3 × 20 s',how:'Seated, rest the arm on a pillow and let the other hand ease it across.',easy:true}]},
+
+sh_fir:{name:'Hand behind back (functional IR)',group:'shoulder',order:6,views:['back'],comp:['lean'],kind:'level',norm:66,func:44,span:85,
+  setup:'Phone behind the person at mid-back height, 2–3 m away. Fitted top or top off so the spine shows; whole back from hips to head in shot.',
+  move:'Reach the hand up behind the back, thumb up the middle of the spine, as high as it goes. Stand tall — don’t lean or twist.',
+  limits:'Tight back of the shoulder (posterior capsule and rotator cuff), stiff shoulder blade, or a painful shoulder. Losing this early is common in frozen shoulder.',
+  anatomy:{p:{lean:0,thigh:0,shin:0,foot:92,upper:-32,fore:-168,hand:-170},t:['delts','back'],m:'Rear cuff · posterior capsule · pecs'},
+  measure:(P,side)=>{const J=pts(P,side,['sh','osh','hip','ohip']);if(J.lost)return J;
+    const i=IDX[side],cand=[side==='L'?21:22,side==='L'?19:20,i.wr].map(k=>P[k]).filter(p=>p&&p.v>.3);if(!cand.length)return{lost:[i.wr]};
+    const hd=cand.reduce((a,b)=>b.y<a.y?b:a),hm=mid(J.hip,J.ohip),sm=mid(J.sh,J.osh),ax=sub(sm,hm),L=len(ax)||1,f=dot(sub(hd,hm),ax)/(L*L);
+    return{val:Math.max(0,f*100),c:hm,ax,hand:hd,act:act(side,['sh','el','wr'])}},
+  drills:[
+    {n:'Towel stretch behind the back',dose:'3 × 20–30 s',how:'Towel over the opposite shoulder, tested hand behind the back holding the bottom. Pull the towel up with the top hand.'},
+    {n:'Sleeper stretch',dose:'3 × 30 s, gentle',how:'Lie on the tested side, elbow in front at 90°. Ease the forearm down towards the floor with the other hand.'},
+    {n:'Cross-body stretch',dose:'3 × 30 s',how:'Pull the arm across the chest at shoulder height, shoulder blade kept down.'},
+    {n:'Hand slides up the back',dose:'2 × 10',how:'Hand behind the back, slide it up the spine as far as is comfortable and back down.'},
+    {n:'Door-frame slide',dose:'2 × 10',how:'Stand with your back to a door frame, hand behind you on the edge, and slide it up a little at a time.',easy:true}]},
+
+// ═════════════ HIP ═════════════
+hip_flex:{name:'Hip flexion',group:'hip',order:1,views:['side'],comp:[],norm:120,func:90,span:140,
+  setup:'Phone side-on at hip height, whole body in shot. Hold a wall or chair for balance if needed.',
+  move:'Stand tall, lift the knee towards the chest and pull it in with your hands. Don’t round the lower back.',
+  limits:'Tight glutes and hip capsule, or a pinch at the front of the hip (worth checking if it hurts).',
+  anatomy:{p:{lean:0,thigh:118,shin:8,foot:100,thigh2:0,shin2:0,foot2:92,upper:55,fore:105},t:['glutes','hamstrings'],m:'Glutes · hip capsule'},
+  measure:(P,s)=>hipSagittal(P,s,false),
+  drills:[
+    {n:'Quadruped rock-backs',dose:'2 × 10',how:'On hands and knees, keep a neutral back and rock the hips back towards the heels.'},
+    {n:'Knee hugs (lying)',dose:'3 × 30 s each side',how:'Lie on your back and pull one knee to the chest, other leg long.'},
+    {n:'Figure-4 glute stretch',dose:'3 × 30 s each side',how:'Ankle over the opposite knee, pull the thigh in towards you.'},
+    {n:'Seated assisted knee lifts',dose:'2 × 10',how:'Sit on a chair, lift one knee and help it up with your hands, hold 3 s.',easy:true}]},
+hip_ext:{name:'Hip extension',group:'hip',order:2,views:['side'],comp:['stoop'],norm:20,func:10,span:45,
+  setup:'Phone side-on at hip height. Hold a wall or chair in front of you.',
+  move:'Stand tall, squeeze the glute and take the straight leg back without arching the lower back or leaning forwards.',
+  limits:'Tight hip flexors (psoas, rectus femoris) from long hours sitting, or glutes that aren’t switching on.',
+  anatomy:{p:{lean:-2,thigh:-24,shin:-30,foot:70,thigh2:0,shin2:0,upper:12,fore:30},t:['quads'],m:'Hip flexors · rectus femoris'},
+  measure:(P,s)=>hipSagittal(P,s,true),
+  drills:[
+    {n:'Half-kneeling hip-flexor stretch',dose:'3 × 30–45 s each side',how:'Back knee down, tuck the pelvis under and squeeze that glute. Shift forwards an inch.'},
+    {n:'Couch stretch',dose:'2 × 45 s each side',how:'Back shin up a wall or sofa, front foot forward. Advanced — build up to it.'},
+    {n:'Glute bridges',dose:'2 × 12, 2 s hold',how:'Drive through the heels to full hip extension; ribs down, glutes tight at the top.'},
+    {n:'Standing hip-flexor stretch',dose:'3 × 30 s each side',how:'Hold a chair, staggered stance, tuck the pelvis and lean the body gently forwards.',easy:true}]},
+hip_slr:{name:'Straight-leg raise',group:'hip',order:3,views:['lying'],comp:[],norm:80,func:60,span:110,
+  setup:'Lie on your back on a mat. Phone side-on at mat height, 2–3 m away, whole body in shot. Tested leg nearest the camera.',
+  move:'Keep both knees straight and the other leg flat. Lift the tested leg as high as it goes (or have the coach lift it).',
+  limits:'Tight hamstrings and calves, or a sensitive sciatic nerve (tingling down the leg — don’t push into that).',
+  anatomy:{p:{lean:-90,thigh:160,shin:160,foot:250,thigh2:90,shin2:90,foot2:180,upper:88,fore:90},t:['hamstrings','calves'],m:'Hamstrings · calves'},
+  measure:(P,side)=>{const J=pts(P,side,['sh','hip','kn','an']);if(J.lost)return J;
+    const D=sub(J.hip,J.sh),leg=sub(J.an,J.hip);
+    return{val:ang(D,leg),c:J.hip,ref:D,pos:perp(D,leg),end:J.an,act:act(side,['hip','kn','an']),warn:kneeBend(J)>15?'Keep the knee straight':''}},
+  drills:[
+    {n:'Strap hamstring stretch',dose:'3 × 30 s each side',how:'Lying, strap round the foot, keep the knee straight and pull the leg up.'},
+    {n:'Active leg lowers',dose:'2 × 8 each side',how:'Both legs up, slowly lower one to the floor and back, keeping the other still.'},
+    {n:'Dowel Romanian deadlift',dose:'2 × 10',how:'Hinge at the hips, long spine, soft knees. Reach the hips back until the hamstrings tighten.'},
+    {n:'Seated chair hamstring stretch',dose:'3 × 30 s each side',how:'Sit on the edge of a chair, one leg straight with heel down, lean forwards from the hips.',easy:true}]},
+hip_abd:{name:'Hip abduction',group:'hip',order:4,views:['front','back'],comp:['lean'],norm:45,func:25,span:70,
+  setup:'Phone facing you at hip height, whole body in shot. Hold a chair at your side if needed.',
+  move:'Toes pointing forwards, lift the straight leg out to the side. Don’t lean the body over.',
+  limits:'Tight adductors (inner thigh) or weak glute medius.',
+  anatomy:{front:true,abd:12,legAbd:38,noDb:true,t:['quads'],m:'Adductors · glute med'},
+  measure:(P,side)=>{const J=pts(P,side,['sh','hip','kn','an','ohip']);if(J.lost)return J;
+    const pel=sub(J.hip,J.ohip),down=perp(pel,sub(J.hip,J.sh)),th=sub(J.kn,J.hip);let a=ang(down,th);if(dot(th,pel)<0)a=0;
+    return{val:a,c:J.hip,ref:down,pos:pel,end:J.an,act:act(side,['hip','kn','an'])}},
+  drills:[
+    {n:'Adductor rock-backs',dose:'2 × 10 each side',how:'On hands and knees, one leg straight out to the side, rock the hips back.'},
+    {n:'Cossack squats',dose:'2 × 6 each side',how:'Wide stance, shift into one hip, other leg straight with the toes up.'},
+    {n:'Butterfly stretch',dose:'3 × 30 s',how:'Sit, soles together, tall spine. Ease the knees down.'},
+    {n:'Standing side leg raises',dose:'2 × 10 each side',how:'Hold a chair, lift the leg out to the side slowly and lower with control.',easy:true}]},
+
+// ═════════════ KNEE & ANKLE ═════════════
+knee_flex:{name:'Knee flexion',group:'knee',order:1,views:['side'],comp:[],norm:135,func:110,span:160,
+  setup:'Phone side-on at knee height. Hold a wall or chair for balance.',
+  move:'Stand tall, bend the knee and pull the heel to the bum, keeping the knees together. Or lie face down and bend the knee.',
+  limits:'Tight quads, swelling in the knee, or stiffness after injury or surgery.',
+  anatomy:{p:{lean:0,thigh:4,shin:-128,foot:-40,thigh2:0,shin2:0,foot2:92,upper:-22,fore:-70},t:['quads'],m:'Quads · knee joint'},
+  measure:(P,side)=>{const J=pts(P,side,['hip','kn','an','sh','ear','nose']);if(J.lost)return J;
+    const th=sub(J.kn,J.hip),sn=sub(J.an,J.kn),a=ang(th,sn);
+    return{val:a,c:J.kn,ref:th,pos:a>5?perp(th,sn):perp(th,neg(facing(P,J))),end:J.an,act:act(side,['hip','kn','an'])}},
+  drills:[
+    {n:'Heel slides',dose:'2 × 15',how:'Lie on your back, slide the heel towards the bum, hold 2 s, slide back.'},
+    {n:'Side-lying quad stretch',dose:'3 × 30 s each side',how:'Lying on your side, pull the top heel towards the bum, hips pushed slightly forwards.'},
+    {n:'Foam-roll quads',dose:'60 s each side',how:'Slow passes from hip to just above the knee, pausing on tight spots.'},
+    {n:'Seated heel slides',dose:'2 × 15',how:'Sit on a chair and slide the foot back under the chair as far as it’s comfortable.',easy:true}]},
+ankle_df:{name:'Ankle dorsiflexion (knee to wall)',group:'knee',order:2,views:['side'],comp:[],norm:40,func:30,span:60,
+  setup:'Phone side-on at ankle height, 1.5–2 m away. Tested foot forwards, toes facing a wall.',
+  move:'Heel stays down. Drive the knee forwards over the toes towards the wall as far as it goes. Move the foot back until the knee only just touches.',
+  limits:'Tight calves or Achilles, or a stiff ankle joint (often after sprains). Below about 35° squats and stairs tend to suffer.',
+  anatomy:{p:{lean:6,thigh:52,shin:38,foot:92,thigh2:-25,shin2:-40,foot2:70,upper:40,fore:85},t:['calves'],m:'Calves · Achilles · ankle joint'},
+  measure:(P,side)=>{const J=pts(P,side,['kn','an','heel','toe']);if(J.lost)return J;
+    const up=[0,-1],sn=sub(J.kn,J.an),toes=sub(J.toe,J.heel);let a=ang(up,sn);if(dot(sn,toes)<0)a=0;
+    return{val:a,c:J.an,ref:up,pos:[toes[0]>=0?1:-1,0],end:J.kn,act:act(side,['kn','an','heel','toe'])}},
+  drills:[
+    {n:'Knee-to-wall rocks',dose:'2 × 12 each side',how:'The test itself as a drill: rock the knee to the wall and back, heel down.'},
+    {n:'Calf stretches (straight and bent knee)',dose:'2 × 30 s each, each side',how:'Hands on a wall, back heel down. Straight knee for the calf, bent knee for the deep calf.'},
+    {n:'Banded ankle mobilisation',dose:'2 × 10 each side',how:'Band pulling the ankle back from in front, drive the knee forwards over the toes.'},
+    {n:'Seated ankle rocks',dose:'2 × 15',how:'Sit with the foot flat and slide it back under the chair, heel down, then forwards.',easy:true}]},
+
+// ═════════════ SPINE & NECK ═════════════
+fwd_bend:{name:'Forward bend (toe touch)',group:'spine',order:1,views:['side'],comp:[],norm:110,func:70,span:140,
+  setup:'Phone side-on at hip height, whole body in shot. Feet together.',
+  move:'Knees straight, bend forwards from the hips and reach for the floor. Let the head relax.',
+  limits:'Tight hamstrings and calves, a stiff lower back, or poor hip-hinge control.',
+  anatomy:{p:{lean:112,thigh:0,shin:0,foot:92,upper:-12,fore:-12,headTilt:20},t:['hamstrings','back'],m:'Hamstrings · lower back · calves'},
+  measure:(P,side)=>{const J=pts(P,side,['sh','hip','kn','an','ear','nose'],.3);if(J.lost)return J;
+    const thUp=sub(J.hip,J.kn),tr=sub(J.sh,J.hip),F=facing(P,J);
+    return{val:ang(thUp,tr),c:J.hip,ref:thUp,pos:perp(thUp,F),end:J.sh,act:act(side,['sh','hip','kn']),warn:kneeBend(J)>15?'Keep the knees straight':''}},
+  drills:[
+    {n:'Toes-elevated toe touches',dose:'2 × 10',how:'Toes on a weight plate, reach down slowly, squeeze the quads as you go.'},
+    {n:'Hamstring floss',dose:'2 × 10 each side',how:'Lying, hold behind the thigh and straighten and bend the knee rhythmically.'},
+    {n:'Cat–cow',dose:'2 × 10',how:'On hands and knees, round and arch the spine slowly through its full range.'},
+    {n:'Seated reach to shins',dose:'2 × 8, 3 s hold',how:'Sit on a chair, legs out, slide the hands down the shins as far as is comfortable.',easy:true}]},
+side_bend:{name:'Trunk side bend',group:'spine',order:2,views:['front','back'],comp:[],norm:35,func:20,span:60,
+  setup:'Phone facing you at chest height, whole body in shot. Feet hip-width apart.',
+  move:'Slide the hand down the side of the leg and bend straight sideways — don’t twist or lean forwards.',
+  limits:'Tight obliques, quadratus lumborum and lats, or a stiff mid-back.',
+  anatomy:{front:true,abd:14,noDb:true,t:['abs'],m:'Obliques · QL · lats'},
+  measure:(P,side)=>{const J=pts(P,side,['sh','osh','hip','ohip']);if(J.lost)return J;
+    const ms=mid(J.sh,J.osh),mh=mid(J.hip,J.ohip),tr=sub(ms,mh),lat=sub(J.hip,J.ohip),up=[0,-1];let a=ang(up,tr);if(dot(tr,lat)<0)a=0;
+    return{val:a,c:mh,ref:up,pos:lat,end:ms,act:act(side,['sh','osh','hip','ohip'])}},
+  drills:[
+    {n:'Standing side bend with reach',dose:'2 × 8 each side',how:'Arm overhead, reach up and over, keeping both feet planted.'},
+    {n:'Kneeling side stretch',dose:'3 × 30 s each side',how:'Kneel, one leg out to the side, reach over the top towards it.'},
+    {n:'Quadruped thread the needle',dose:'2 × 8 each side',how:'Reach one arm under the body and then up to the ceiling to free the mid-back.'},
+    {n:'Seated side bends',dose:'2 × 10 each side',how:'Sit tall on a chair, slide a hand down towards the floor and come back up.',easy:true}]},
+neck_side:{name:'Neck side bend',group:'spine',order:3,views:['front','back'],comp:['shrug'],norm:45,func:30,span:60,
+  setup:'Phone facing you at face height, about 1 m away, head and shoulders in shot. Sit or stand tall.',
+  move:'Look straight ahead and tilt the ear towards the shoulder. Keep the shoulders level — don’t lift the shoulder to meet the ear.',
+  limits:'Tight upper traps and levator scapulae, often from desk work or driving. Stop if you feel dizzy, tingling or arm pain.',
+  anatomy:{front:true,abd:8,noDb:true,t:['traps'],m:'Upper traps · levator scapulae'},
+  measure:(P,side)=>{const J=pts(P,side,['sh','osh','ear','oear']);if(J.lost)return J;
+    const shV=sub(J.osh,J.sh),eaV=sub(J.oear,J.ear),ms=mid(J.sh,J.osh),me=mid(J.ear,J.oear),upRef=perp(shV,sub(me,ms));
+    let a=ang(shV,eaV);const dS=Math.hypot(J.ear.x-J.sh.x,J.ear.y-J.sh.y),dO=Math.hypot(J.oear.x-J.osh.x,J.oear.y-J.osh.y);if(dS>dO)a=0;
+    const L=Math.hypot(me.x-ms.x,me.y-ms.y),hd=perp(eaV,upRef),hl=len(hd)||1,end={x:ms.x+hd[0]/hl*L,y:ms.y+hd[1]/hl*L};
+    return{val:a,c:ms,ref:upRef,pos:sub(J.sh,J.osh),end,act:act(side,['sh','osh','ear','oear'])}},
+  drills:[
+    {n:'Upper-trap stretch',dose:'3 × 20–30 s each side',how:'Hold the chair seat with one hand, tilt the head away and let the other hand rest on the head lightly.'},
+    {n:'Chin tucks',dose:'2 × 10',how:'Slide the chin straight back to make a double chin, hold 3 s.'},
+    {n:'Shoulder rolls',dose:'2 × 10',how:'Big slow circles backwards, then let the shoulders drop.'},
+    {n:'Gentle seated tilts',dose:'2 × 8 each side',how:'Sit tall and simply tilt the ear towards the shoulder, no hand pressure.',easy:true}]},
+};
+for(const k in T){T[k].key=k;T[k].views=T[k].views||['side']}
+// hand-behind-back: height up the trunk as % of the hip-joint-to-shoulder line → approximate spine level
+const LEVELS=[['Buttock',0],['Sacrum',12],['L5',20],['L3',32],['L1',44],['T12',48],['T10',56],['T7',66],['T4',78]];
+const levelName=v=>{let n=LEVELS[0][0];for(const[l,f]of LEVELS)if(v>=f-2)n=l;return n};
+const levelIdx=v=>{let n=0;LEVELS.forEach(([l,f],i)=>{if(v>=f-2)n=i});return n};
+// compensation: posture numbers compared with the start of the movement
+function posture(P,side,view){const J=IDX[side],O=IDX[other(side)],o={};
+  const hm=mid(P[J.hip],P[O.hip]),sm=mid(P[J.sh],P[O.sh]),tr=sub(sm,hm),tl=len(tr)||1;
+  o.tilt=Math.atan2(tr[0],-tr[1])*DEG; // sideways tilt (front/back)
+  if(view==='side'){const sh=P[J.sh],hp=P[J.hip],t=sub(sh,hp);o.fwd=sang([0,-1],t,facing(P,{ear:P[J.ear]}))}
+  o.shrug=Math.hypot(P[J.ear].x-P[J.sh].x,P[J.ear].y-P[J.sh].y)/tl;return o}
+function compCheck(list,start,now){const f=[];if(!start||!list)return f;
+  if(list.includes('lean')&&Math.abs(now.tilt-start.tilt)>10)f.push('lean');
+  if(list.includes('arch')&&now.fwd!=null&&start.fwd-now.fwd>10)f.push('arch');
+  if(list.includes('stoop')&&now.fwd!=null&&now.fwd-start.fwd>12)f.push('stoop');
+  if(list.includes('shrug')&&now.shrug<start.shrug*.7)f.push('shrug');return f}
+const COMP={lean:{live:'Trunk leaning — keep the body upright',txt:'trunk leaned sideways'},arch:{live:'Back arching — ribs down',txt:'lower back arched'},
+  stoop:{live:'Leaning forwards — stay tall',txt:'trunk leaned forwards'},shrug:{live:'Shoulder hitching up — keep it down',txt:'shoulder hitched up (shoulder-blade substitution)'}};
+// front/back views: the pose model can mix up left and right from behind, so put them back by where the shoulders are
+const PAIRS=[[1,4],[2,5],[3,6],[7,8],[9,10],[11,12],[13,14],[15,16],[17,18],[19,20],[21,22],[23,24],[25,26],[27,28],[29,30],[31,32]];
+function fixSides(P,view,W){if(view!=='front'&&view!=='back')return P;const dx=P[11].x-P[12].x;if(Math.abs(dx)<W*.02)return P;
+  const ok=view==='front'?dx>0:dx<0;if(ok)return P;const Q=P.slice();for(const[a,b]of PAIRS){Q[a]=P[b];Q[b]=P[a]}return Q}
+const GROUPS=[['shoulder','Shoulder'],['hip','Hip'],['knee','Knee & ankle'],['spine','Spine & neck']];
+const api={TESTS:T,GROUPS,IDX,LEVELS,levelName,levelIdx,posture,compCheck,COMP,fixSides};
+if(typeof window!=='undefined')window.MOBILITY=api;
+if(typeof module!=='undefined')module.exports=api;
+})();
