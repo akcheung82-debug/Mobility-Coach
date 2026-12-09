@@ -259,6 +259,33 @@ const CARDS={
   neck_side:{view:'front',p:{headTilt:40,upperL:-8,upperR:8,hot:['traps']},shot:'head and shoulders',
     crop:p=>[add(p.head,[0,-4]),add(p.shL,[-22,0]),add(p.shR,[22,0]),p.T(.38,0)],prot:p=>[p.neck,-90,1,45,0.2,[[0,'0°'],[45,'45°']]]},
 };
+// small "camera's view" box for the feet-end tests (top-right of the card)
+function inset(x0,y0,S,kind){const w=S*.44,h=S*.36,x=x0+S-w-S*.025,y=y0+S*.025,u=w/100,X=v=>f1(x+v*u),Y=v=>f1(y+v*u*.8*100/80*(h/w)/.8*.8);
+  const yy=v=>f1(y+v*h/80),xx=X,fs=f1(7.4*u),tx=(a,b,t,c='#4b5560',anc='start',wt=600)=>`<text x="${xx(a)}" y="${yy(b)}" font-size="${fs}" font-weight="${wt}" fill="${c}" text-anchor="${anc}" stroke="#fff" stroke-width="${f1(1.6*u)}" paint-order="stroke" font-family="Inter,sans-serif">${t}</text>`;
+  let o=`<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="${f1(4*u)}" fill="#fff" stroke="#9aa3ad" stroke-width="${f1(.6*u)}"/>`+tx(5,10,"Camera’s view");
+  const ln=(a,b,c,d,col,wd,dash='')=>`<path d="M${xx(a)},${yy(b)} L${xx(c)},${yy(d)}" stroke="${col}" stroke-width="${f1(wd*u)}" stroke-linecap="round"${dash?` stroke-dasharray="${dash.split(' ').map(n=>f1(n*u)).join(' ')}"`:''}/>`;
+  const dot=(a,b,r,f,st='#3f4e5a')=>`<circle cx="${xx(a)}" cy="${yy(b)}" r="${f1(r*u)}" fill="${f}" stroke="${st}" stroke-width="${f1(.6*u)}"/>`;
+  const arc=(cx,cy,r,a0,a1)=>{const P=a=>[x+(cx+Math.cos(R(a))*r)*u,y+(cy+Math.sin(R(a))*r)*h/80];const s=P(a0),e=P(a1);return`<path d="M${f1(s[0])},${f1(s[1])} A${f1(r*u)},${f1(r*h/80)} 0 0 ${a1>a0?1:0} ${f1(e[0])},${f1(e[1])}" fill="none" stroke="#d61f3a" stroke-width="${f1(1.2*u)}" stroke-dasharray="${f1(3*u)} ${f1(2*u)}"/>`};
+  o+=ln(4,70,96,70,'#8a96a1',2.4);
+  if(kind==='faber'){
+    o+=`<ellipse cx="${xx(48)}" cy="${yy(62)}" rx="${f1(20*u)}" ry="${f1(7*h/80)}" fill="#dfe8ef" stroke="#3f4e5a" stroke-width="${f1(.6*u)}"/>`;
+    o+=dot(34,64,4.4,'#eef3f7');o+=ln(60,62,86,52,'#3f4e5a',6.4)+ln(60,62,86,52,'#eef3f7',4.8);o+=ln(86,52,46,56,'#9aa3ad',3.4);o+=dot(86,52,3,'#fff','#d61f3a');
+    o+=ln(60,62,60,22,'#d61f3a',1,'2.4 2')+arc(60,62,24,-90,-22)+tx(60,19,'0°','#d61f3a','middle',700)+tx(91,44,'70°','#d61f3a','middle',700);
+    o+=dot(60,62,2.2,'#fff','#d61f3a')+tx(5,78,'knee falls out →','#5b636d','start',500);
+  }else{const ir=kind==='hip_ir',ex=ir?18:58,ey=34;
+    o+=dot(66,66,4.4,'#eef3f7');o+=ln(38,66,ex,ey,'#3f4e5a',6.4)+ln(38,66,ex,ey,'#eef3f7',4.8)+dot(ex,ey,3.2,'#eef3f7');o+=dot(38,66,3,'#fff','#d61f3a');
+    o+=ln(38,66,38,24,'#d61f3a',1,'2.4 2')+arc(38,66,26,-90,ir?-125:-55)+tx(38,20,'0°','#d61f3a','middle',700)+tx(ir?12:66,30,ir?'40°':'45°','#d61f3a','middle',700);
+    o+=tx(5,78,ir?'← foot falls out':'foot falls in →','#5b636d','start',500)}
+  return o}
+const proneP=(ir)=>({lean:90,thigh:-90,shin:180,foot:90,thigh2:-90,shin2:-90,foot2:0,upper:-90,fore:-90,upper2:-90,fore2:-90,headTilt:0,hot:['glutes'],props:p=>bench(p.hip[1]+12,-112,72)});
+CARDS.sh_er_prone={view:'side',badge:'LYING',p:{lean:90,short:true,upper:0,fore:36,upper2:-90,fore2:-90,thigh:-90,shin:-90,foot:0,thigh2:-90,shin2:-90,foot2:0,hot:['chest','lats'],
+    props:p=>bench(p.hip[1]+12,-100,60)},shot:'head to hips',
+  crop:p=>[add(p.head,[14,0]),add(p.hip,[-14,0]),p.hand,add(p.nEl,[0,40]),add(p.nEl,[0,-34])],prot:p=>[p.nEl,90,-1,90,.22,[[0,'0°'],[90,'90°']]]};
+CARDS.hip_er={view:'side',badge:'FEET END',p:proneP(false),shot:'both hips and knees',crop:p=>[p.head,p.fAn,p.nAn,add(p.fAn,[0,24]),add(p.head,[0,-30])],inset:(x0,y0,S)=>inset(x0,y0,S,'hip_er')};
+CARDS.hip_ir={view:'side',badge:'FEET END',p:proneP(true),shot:'both hips and knees',crop:p=>[p.head,p.fAn,p.nAn,add(p.fAn,[0,24]),add(p.head,[0,-30])],inset:(x0,y0,S)=>inset(x0,y0,S,'hip_ir')};
+CARDS.faber={view:'front',badge:'FEET END',p:{upperL:-6,upperR:6,thighL:-1,shinL:-1,thighR:54,shinR:-76,hot:['adductors'],
+    props:p=>`<rect x="-27" y="-96" width="54" height="196" rx="4" fill="#dfe3e7" stroke="#b4bcc4" stroke-width=".8"/>`},shot:'both hips and knees',
+  crop:p=>[p.head,p.anL,p.knR,add(p.knR,[30,0]),add(p.anL,[-20,0])],inset:(x0,y0,S)=>inset(x0,y0,S,'faber')};
 CARDS.sh_abd={view:'front',p:{upperL:-8,upperR:-168,foreR:-172,hot:['lats','chest','traps']},shot:'head to hips',
   crop:p=>[add(p.head,[0,-4]),p.hpL,p.hpR,add(p.shL,[-10,0]),add(p.elR,[16,0])],prot:p=>[p.shR,90,-1,180,0.24,[[0,'0°'],[90,'90°'],[180,'180°']]]};
 
@@ -295,6 +322,7 @@ function cardSVG(key,levels){const c=CARDS[key];if(!c)return null;
   let top='';
   if(c.prot){const[cc,ref,sw,to,r,l]=c.prot(p);top+=protractor(cc,ref,sw,to,r*S,l,S)}
   if(c.ruler&&levels){top+=ruler(p,levels);const h2=handTip;top+=`<circle cx="${f1(h2[0])}" cy="${f1(h2[1])}" r="1.8" fill="#fff" stroke="#d61f3a" stroke-width="1"/>`}
+  if(c.inset)top+=c.inset(x0,y0,S);
   const k=S/150;top+=camBadge(x0+4*k,y0+S-4*k-22*k*.62,k*.62,c.badge||VIEWLAB[c.view]);
   top+=`<text x="${f1(x0+S-4*k)}" y="${f1(y0+S-6.5*k)}" font-size="${f1(6.2*k)}" text-anchor="end" fill="#4b5560" stroke="#fff" stroke-width="${f1(2*k)}" paint-order="stroke" font-family="Inter,sans-serif">In shot: ${c.shot}</text>`;
   return`<svg viewBox="${f1(x0)} ${f1(y0)} ${f1(S)} ${f1(S)}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${key}">${g.defs()}<rect x="${f1(x0)}" y="${f1(y0)}" width="${f1(S)}" height="${f1(S)}" fill="#fff"/>${over}${g.s}${top}</svg>`}

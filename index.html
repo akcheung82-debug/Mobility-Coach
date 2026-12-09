@@ -177,6 +177,9 @@ details.hist summary{cursor:pointer;font-size:14px;color:var(--mut);margin-top:8
       <h3 style="margin-top:14px">Movement</h3><p id="pMove" style="margin:4px 0 0"></p>
       <p class="small mut" id="pBase" style="margin:12px 0 0"></p></div>
     <div class="row" style="margin-top:16px"><button class="btn red" id="pGo" style="min-width:200px">Start</button></div>
+    <details class="panel" id="manWrap" style="margin-top:16px"><summary style="cursor:pointer;font-weight:600;min-height:32px">Enter a measurement instead</summary>
+      <p class="small mut" style="margin:6px 0 10px">For a reading from a goniometer or inclinometer, or when the camera can’t track the position. Saved with the side, view and date, without video.</p>
+      <div class="row"><span id="manField"></span><button class="btn" id="manSave">Save measurement</button></div></details>
     <div id="pErr" class="err" hidden></div>
     <input type="file" id="file" accept="video/*" hidden>
   </div></section>
@@ -236,6 +239,7 @@ details.hist summary{cursor:pointer;font-size:14px;color:var(--mut);margin-top:8
       <div class="obs" style="margin-top:8px">
         <div class="row"><div class="seg" id="obsFlags"><button data-v="pain">Pain</button><button data-v="guard">Guarding</button></div>
           <div><span class="lbl" style="display:inline;margin-right:8px">End feel</span><div class="seg" id="obsEnd"><button data-v="soft">Soft</button><button data-v="firm">Firm</button><button data-v="hard">Hard</button><button data-v="empty">Empty</button></div></div></div>
+        <div id="obsWhereWrap" hidden><span class="lbl">Where it was felt</span><div class="seg" id="obsWhere"></div></div>
         <input id="obsNote" maxlength="200" placeholder="Where it was felt, compensations, anything to remember…">
         <div class="row"><button class="btn ghost" id="setBase">Make this the baseline</button><span class="small mut" id="baseNote"></span></div>
       </div>
@@ -279,8 +283,8 @@ const MODELS={fast:'https://storage.googleapis.com/mediapipe-models/pose_landmar
   accurate:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task'};
 const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[27,31],[28,30],[30,32],[28,32],[7,11],[8,12]];
 const SIDE_NAME={L:'Left',R:'Right'},OKC='#1f9d55',AMB='#d98a00',RED='#d61f3a';
-const VIEW={side:'Side view',front:'Facing camera',back:'From behind',lying:'Lying, side view'};
-const VIEW_SHORT={side:'Side',front:'Front',back:'Back',lying:'Lying'};
+const VIEW={side:'Side view',front:'Facing camera',back:'From behind',lying:'Lying, side view',feet:'From the feet end, lying on the back',feetp:'From the feet end, lying face down',prone:'Lying face down, side view'};
+const VIEW_SHORT={side:'Side',front:'Front',back:'Back',lying:'Lying',feet:'Feet end',feetp:'Feet end',prone:'Face down'};
 const VIEW_WHY={front:'Front: steadiest tracking.',back:'Behind: shows the shoulder blade, so you can spot hitching or winging.',side:'Standing: quick on the gym floor.',lying:'Lying: the bench steadies the shoulder blade — the standard way to measure it.'};
 
 // ── values, ratings, comparisons ──
@@ -347,12 +351,17 @@ function openPrep(k){test=TESTS[k];view=test.views.includes(S.views[k])?S.views[
   $('#viewSeg').innerHTML=test.views.map(v=>`<button data-v="${v}">${VIEW_SHORT[v]}</button>`).join('');
   $('#viewSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;S.views[test.key]=view;store.set('settings',S);paintPrep()};
   segInit('#sideSeg','side',paintPrep);segInit('#modeSeg','mode',paintPrep);
-  $('#pGo').textContent=S.src==='file'?'Choose video':'Start';paintPrep();screen('prep')}
+  $('#pGo').textContent=S.src==='file'?'Choose video':'Start';$('#manWrap').open=false;
+  $('#manField').innerHTML=isLvl(test)?`<select id="manVal" class="btn ghost" aria-label="Spine level">${LEVELS.map(([n,f])=>`<option value="${f}">${n}</option>`).join('')}</select>`:`<label style="display:flex;gap:8px;align-items:center"><input id="manVal" type="number" min="0" max="${test.span+30}" inputmode="numeric" style="font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;width:110px;background:var(--bg);color:var(--ink)">degrees</label>`;
+  paintPrep();screen('prep')}
 function paintPrep(){$('#viewSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
   $('#pViewNote').textContent=test.views.length>1?test.views.map(v=>VIEW_WHY[v]).join(' '):'';
   $('#pShot').textContent=shotOf(test)?`Must be in shot: ${shotOf(test)}. Get the phone as close as that allows — a bigger picture reads more steadily.`:'';$('#pSetup').textContent=txt(test.setup,view);$('#pMove').textContent=txt(test.move,view)+(S.mode==='passive'?' Passive: the coach moves the limb gently to where it stops, and the client relaxes.':'');
   const c=client(),b=c&&baseOf(c,{test:test.key,side:S.side,view,mode:S.mode});
   $('#pBase').textContent=!c?'No client chosen — this test won’t be saved.':b?`Baseline for ${SIDE_NAME[S.side].toLowerCase()} side (${VIEW_SHORT[view].toLowerCase()}, ${S.mode}): ${fmtV(test,b.val)} on ${fmtD(b.date)}. This test will be compared with it.`:`No ${SIDE_NAME[S.side].toLowerCase()}-side test yet for ${c.name} — this one becomes the baseline.`}
+$('#manSave').onclick=()=>{const v=parseFloat($('#manVal').value);if(!isFinite(v)||v<0)return;
+  const r={id:'r'+Date.now().toString(36),test:test.key,side:S.side,view,mode:S.mode,val:isLvl(test)?v:Math.round(v),date:new Date().toISOString(),flags:[],manual:true};
+  const c=client();tempVid=null;if(c){c.results.push(r);saveDB()}showResult(r,!c)};
 $('#pBack').onclick=()=>{screen('home');renderGrid()};
 $('#pGo').onclick=()=>{if(S.src==='file'){$('#file').value='';$('#file').click()}else start('live')};
 $('#file').onchange=e=>{const f=e.target.files[0];if(f)start('file',f)};
@@ -423,13 +432,13 @@ video.addEventListener('ended',()=>{if(run&&mode==='file'){run=false;msg(peak!=n
 const mirrored=()=>mode==='live'&&S.cam==='user';
 function handle(res){
   const L=res.landmarks&&res.landmarks[0];g.clearRect(0,0,cv.width,cv.height);
-  if(!L){smooth=null;msg(view==='back'?'Step into the frame, back to the camera':view==='front'?'Step into the frame, facing the camera':'Step into the frame, side-on');return}
+  if(!L){smooth=null;msg(view==='prone'?'Lie face down, tested side nearest the camera':view==='back'?'Step into the frame, back to the camera':view==='front'?'Step into the frame, facing the camera':view==='feet'||view==='feetp'?'Lie down with the phone at the feet end':'Step into the frame, side-on');return}
   const W=cv.width,H=cv.height;
   let P=fixSides(L.map(p=>({x:p.x*W,y:p.y*H,v:p.visibility??1})),view,W);
   if(smooth)P=P.map((p,i)=>({x:smooth[i].x+.6*(p.x-smooth[i].x),y:smooth[i].y+.6*(p.y-smooth[i].y),v:smooth[i].v+.25*(p.v-smooth[i].v)}));
   smooth=P;
   const m=test.measure(P,side,view);render(g,P,m,W,H);
-  if(m.lost){msg(`Can’t see the ${SIDE_NAME[side].toLowerCase()} ${partName(m.lost)} clearly — ${view==='front'?'face the camera':view==='back'?'back to the camera, arms clear of the body':'turn that side to the camera'}`,'bad');return}
+  if(m.lost){msg(`Can’t see the ${SIDE_NAME[side].toLowerCase()} ${partName(m.lost)} clearly — ${view==='front'?'face the camera':view==='back'?'back to the camera, arms clear of the body':view==='feet'||view==='feetp'?'both hips and knees in view from the feet end':'turn that side to the camera'}`,'bad');return}
   // compensation: compare posture now with how they stood at the start
   let flags=[];try{const p=posture(P,side,view);if(postN<6){postN++;if(postN===6)post0=p}else flags=compCheck(test.comp,post0,p)}catch{}
   vals.push(m.val);if(vals.length>5)vals.shift();cur=[...vals].sort((a,b)=>a-b)[vals.length>>1];
@@ -545,7 +554,7 @@ async function showResult(r,guest){
     rt=rate(t,r.val),pct=Math.round(r.val/t.norm*100);
   test=t;shown=r;
   $('#rName').textContent=`${t.name} · ${SIDE_NAME[r.side]}`;
-  $('#rWho').innerHTML=esc([c?c.name:'Not saved (no client chosen)',fmtD(r.date),VIEW[viewOf(r)],modeOf(r)==='passive'?'passive':'active'].join(' · '))+(isBase?' <span class="tg b">Baseline</span>':'');
+  $('#rWho').innerHTML=esc([c?c.name:'Not saved (no client chosen)',fmtD(r.date),VIEW[viewOf(r)],modeOf(r)==='passive'?'passive':'active',r.manual?'entered by hand':''].filter(Boolean).join(' · '))+(isBase?' <span class="tg b">Baseline</span>':'');
   const lines=[];if(base&&!isBase)lines.push({val:base.val,col:'var(--mut)',w:2,dash:'5 4',label:`base ${fmtV(t,base.val)}`});
   if(oth)lines.push({val:oth.val,col:'var(--ink)',w:2,dash:'2 3',label:`${oth.side} ${fmtV(t,oth.val)}`});
   lines.push({val:r.val,col:RED,w:4,fill:true,label:fmtV(t,r.val)});
@@ -576,6 +585,7 @@ async function showResult(r,guest){
   // notes
   const o=r.obs||{};const fl=$('#obsFlags');fl.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',!!o[b.dataset.v]));
   $('#obsEnd').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',o.end===b.dataset.v));$('#obsNote').value=o.note||'';
+  $('#obsWhereWrap').hidden=!t.symptoms;$('#obsWhere').innerHTML=(t.symptoms||[]).map(x=>`<button data-v="${esc(x)}" aria-pressed="${o.where===x}">${esc(x)}</button>`).join('');
   $('#obsWrap').hidden=!c;$('#setBase').hidden=!!isBase;$('#baseNote').textContent=isBase?`This is the baseline for ${SIDE_NAME[r.side].toLowerCase()} ${VIEW_SHORT[viewOf(r)].toLowerCase()} ${modeOf(r)} tests.`:'Use this if the first test was filmed badly.';
   // drills
   const older=isOlder(c),ds=[...t.drills].sort((a,b)=>older?(b.easy?1:0)-(a.easy?1:0):0);
@@ -586,6 +596,7 @@ async function showResult(r,guest){
 function saveObs(){const r=shown,c=client();if(!r||!c)return;r.obs=r.obs||{};saveDB()}
 $('#obsFlags').onclick=e=>{const b=e.target.closest('button');if(!b||!shown)return;shown.obs=shown.obs||{};shown.obs[b.dataset.v]=!shown.obs[b.dataset.v];b.setAttribute('aria-pressed',shown.obs[b.dataset.v]);saveObs()};
 $('#obsEnd').onclick=e=>{const b=e.target.closest('button');if(!b||!shown)return;shown.obs=shown.obs||{};shown.obs.end=shown.obs.end===b.dataset.v?'':b.dataset.v;$('#obsEnd').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',shown.obs.end===x.dataset.v));saveObs()};
+$('#obsWhere').onclick=e=>{const b=e.target.closest('button');if(!b||!shown)return;shown.obs=shown.obs||{};shown.obs.where=shown.obs.where===b.dataset.v?'':b.dataset.v;$('#obsWhere').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',shown.obs.where===x.dataset.v));saveObs()};
 $('#obsNote').onchange=e=>{if(!shown)return;shown.obs=shown.obs||{};shown.obs.note=e.target.value.trim();saveObs()};
 $('#setBase').onclick=()=>{const c=client(),r=shown;if(!c||!r)return;for(const x of sameKind(c,r))delete x.base;r.base=true;saveDB();showResult(r)};
 $('#playBoth').onclick=()=>{const vs=[...document.querySelectorAll('#cmp video')];vs.forEach(v=>{v.currentTime=0;v.play().catch(()=>{})})};

@@ -13,7 +13,10 @@
      move      the cue given while filming
      limits    the usual reasons the range is short
      anatomy   card picture (drawn by anatomy.js, same figures as Form Coach)
-     views     camera views offered, first is the default: 'side' 'front' 'back' 'lying'
+     views     camera views offered, first is the default: 'side' 'front' 'back' 'lying',
+               'feet' (feet end, lying on the back), 'feetp' (feet end, lying face down),
+               'prone' (lying face down, side view)
+     symptoms  optional 'where was it felt' choices for the notes
                setup / move can be a string, or an object keyed by view
      comp      compensations to watch for: 'lean' (trunk tips sideways, front/back views),
                'shrug' (shoulder hitches up), 'arch' / 'stoop' (trunk tips back / forwards, side views)
@@ -66,6 +69,10 @@ function hipSagittal(P,side,ext){
   return{val:Math.max(0,ext?-t:t),c:J.hip,ref:D,pos:ext?neg(Fw):Fw,end:J.kn,act:act(side,['hip','kn','an']),
     warn:ext&&kneeBend(J)>60?'Keep the knee softly bent, not folded up':''}}
 
+// prone hip rotation, filmed from the feet end: shin straight up = 0°, foot in (towards the other leg) = external rotation
+function hipRotProne(P,side,ir){const J=pts(P,side,['hip','ohip','kn','an']);if(J.lost)return J;
+  const lat=sub(J.hip,J.ohip),up=perp(lat,[0,-1]),sn=sub(J.an,J.kn),t=sang(up,sn,neg(lat));
+  return{val:Math.max(0,ir?-t:t),c:J.kn,ref:up,pos:ir?lat:neg(lat),end:J.an,act:act(side,['hip','kn','an'])}}
 const T={
 // ═════════════ SHOULDER ═════════════
 sh_flex:{name:'Shoulder flexion',group:'shoulder',order:1,views:['side'],comp:['arch'],norm:180,func:120,span:190,
@@ -149,6 +156,22 @@ sh_fir:{name:'Hand behind back (functional IR)',group:'shoulder',order:6,views:[
     {n:'Hand slides up the back',dose:'2 × 10',how:'Hand behind the back, slide it up the spine as far as is comfortable and back down.'},
     {n:'Door-frame slide',dose:'2 × 10',how:'Stand with your back to a door frame, hand behind you on the edge, and slide it up a little at a time.',easy:true}]},
 
+sh_er_prone:{name:'External rotation lying face down',group:'shoulder',order:7,views:['prone'],comp:['lift'],norm:90,func:60,span:130,
+  setup:'Lie face down on a bench with the tested shoulder at the edge nearest the camera. Phone side-on at bench height, level with the shoulder, 2–3 m away, so head to hips is in shot.',
+  move:'Arm out to the side at shoulder level, elbow bent to 90°, forearm hanging straight down off the bench. Rotate the hand forwards and up towards the head, keeping the elbow still and the chest flat. On the floor, start with the forearms flat by the head (90°) and lift the hands.',
+  limits:'Tight pecs and subscapularis, a stiff front shoulder capsule, or weak rear rotator cuff. Lying face down takes away the help from arching the back, so it’s a stricter test than standing.',
+  anatomy:{p:{lean:0,thigh:0,shin:0,foot:92,upper:90,fore:178,hand:180},t:['chest','delts'],m:'Pecs · subscapularis · front capsule'},
+  measure:(P,side)=>{const J=pts(P,side,['sh','el','wr','hip']);if(J.lost)return J;
+    const down=[0,1],head=[J.sh.x-J.hip.x>=0?1:-1,0],fo=sub(J.wr,J.el),t=sang(down,fo,head);
+    return{val:Math.max(0,t),c:J.el,ref:down,pos:head,end:J.wr,act:act(side,['sh','el','wr']),
+      warn:len(sub(J.el,J.sh))>.75*len(fo)?'Elbow out to the side, level with the shoulder':''}},
+  drills:[
+    {n:'Prone W lifts',dose:'2 × 10, 2 s hold',how:'Face down, arms in a W by the head. Squeeze the shoulder blades and lift the hands and elbows a little off the floor.'},
+    {n:'Doorway pec stretch at 90°',dose:'3 × 30 s',how:'Forearm on the door frame, elbow at shoulder height, step through gently.'},
+    {n:'Lying stick-assisted rotation',dose:'2 × 10, 3 s hold',how:'On your back, elbow out at 90°. Use a stick in the other hand to ease the forearm back.'},
+    {n:'Side-lying dumbbell rotation',dose:'2 × 12–15',how:'Light dumbbell, towel under the elbow, rotate the forearm up slowly.'},
+    {n:'Band rotation, elbow at side',dose:'2 × 15',how:'Elbow tucked in against a rolled towel, rotate the hand out against a light band.',easy:true}]},
+
 // ═════════════ HIP ═════════════
 hip_flex:{name:'Hip flexion',group:'hip',order:1,views:['side'],comp:[],norm:120,func:90,span:140,
   setup:'Phone side-on at hip height, whole body in shot. Hold a wall or chair for balance if needed.',
@@ -198,6 +221,48 @@ hip_abd:{name:'Hip abduction',group:'hip',order:4,views:['front','back'],comp:['
     {n:'Cossack squats',dose:'2 × 6 each side',how:'Wide stance, shift into one hip, other leg straight with the toes up.'},
     {n:'Butterfly stretch',dose:'3 × 30 s',how:'Sit, soles together, tall spine. Ease the knees down.'},
     {n:'Standing side leg raises',dose:'2 × 10 each side',how:'Hold a chair, lift the leg out to the side slowly and lower with control.',easy:true}]},
+
+faber:{name:'FABER (figure-4)',group:'hip',order:5,views:['feet'],comp:[],norm:75,func:60,span:90,
+  setup:'Lie on the back on a bench or firm mat. Phone at the feet end, at bench height, 1.5–2 m away, pointing up the body so both hips and knees are in shot.',
+  move:'Put the ankle of the tested leg on the other knee (figure 4) and let that knee fall out towards the bench. Coach: keep the other side of the pelvis down with a hand.',
+  limits:'Tight adductors (groin) or hip capsule, or an irritated hip or sacroiliac (SI) joint. Where it’s felt matters as much as the angle: front of the hip or groin points to the hip joint; back of the pelvis points to the SI joint. Compare sides — a knee that stays clearly higher than the other side is a positive sign. Reference values are a guide only.',
+  symptoms:['Groin / front of hip','Back of pelvis (SI)','Side of hip','No pain'],
+  anatomy:{front:true,abd:12,legAbd:40,noDb:true,t:['quads'],m:'Adductors · hip capsule · SI joint'},
+  measure:(P,side)=>{const J=pts(P,side,['hip','ohip','kn','okn','an']);if(J.lost)return J;
+    const pel=sub(J.hip,J.ohip),up=perp(pel,[0,-1]),th=sub(J.kn,J.hip);let e=ang(pel,th);if(dot(th,up)<0)e=0;
+    return{val:Math.max(0,Math.min(90,90-e)),c:J.hip,ref:up,pos:pel,end:J.kn,act:act(side,['hip','kn','an']),
+      warn:len(sub(J.an,J.okn))>len(th)*.75?'Rest the ankle on the other knee (figure 4)':''}},
+  drills:[
+    {n:'Butterfly stretch',dose:'3 × 30 s',how:'Sit tall, soles together, and ease the knees down. Lean forwards from the hips for more.'},
+    {n:'90/90 hip switches',dose:'2 × 8 each way',how:'Sit with both knees bent at 90°, one in front and one to the side. Rotate the knees over to the other side, chest tall.'},
+    {n:'Lying figure-4 stretch',dose:'3 × 30 s each side',how:'On your back, ankle over the other knee, pull that thigh in towards you.'},
+    {n:'Adductor rock-backs',dose:'2 × 10 each side',how:'On hands and knees, one leg out to the side, rock the hips back.'},
+    {n:'Lying butterfly knee drops',dose:'2 × 10',how:'On your back, soles together, let the knees fall out slowly and bring them back up.',easy:true},
+    {n:'Seated figure-4',dose:'3 × 20 s each side',how:'Sit on a chair, ankle on the other knee, and press the knee down gently.',easy:true}]},
+hip_er:{name:'Hip external rotation (prone)',group:'hip',order:6,views:['feetp'],comp:[],norm:45,func:30,span:70,
+  setup:'Lie face down on a bench or firm mat. Phone at the feet end, at bench height, 1.5–2 m away, pointing up the body so both hips and the bent knee are in shot.',
+  move:'Bend the tested knee to 90°, shin pointing at the ceiling. Let the foot fall inwards, across towards the other leg. Keep both hips flat on the bench.',
+  limits:'Tight hip internal rotators (front of the glute med, TFL) and the front of the hip capsule. Loss of rotation is often the first sign of a stiff or arthritic hip.',
+  anatomy:{p:{lean:90,thigh:-90,shin:180,foot:270},t:['glutes'],m:'Hip internal rotators · front hip capsule'},
+  measure:(P,side)=>hipRotProne(P,side,false),
+  drills:[
+    {n:'Pigeon stretch',dose:'3 × 30–45 s each side',how:'Front shin across the body, back leg long. Sink the hips down evenly.'},
+    {n:'90/90 hip switches',dose:'2 × 8 each way',how:'Both knees bent at 90°, rotate the knees from side to side, chest tall.'},
+    {n:'Lying figure-4 stretch',dose:'3 × 30 s each side',how:'On your back, ankle over the other knee, pull that thigh in.'},
+    {n:'Banded clamshells',dose:'2 × 15 each side',how:'Lying on your side, knees bent, open the top knee against a light band — strength through the range.'},
+    {n:'Seated figure-4',dose:'3 × 20 s each side',how:'Sit on a chair, ankle on the other knee, press the knee down gently.',easy:true}]},
+hip_ir:{name:'Hip internal rotation (prone)',group:'hip',order:7,views:['feetp'],comp:[],norm:40,func:25,span:70,
+  setup:'Lie face down on a bench or firm mat. Phone at the feet end, at bench height, 1.5–2 m away, pointing up the body so both hips and the bent knee are in shot.',
+  move:'Bend the tested knee to 90°, shin pointing at the ceiling. Let the foot fall outwards, away from the other leg. Keep both hips flat on the bench.',
+  limits:'Tight deep hip rotators (piriformis and friends), glutes and the back of the hip capsule. Reduced hip internal rotation is linked with hip and lower-back pain.',
+  anatomy:{p:{lean:90,thigh:-90,shin:180,foot:270},t:['glutes'],m:'Deep rotators · glutes · rear hip capsule'},
+  measure:(P,side)=>hipRotProne(P,side,true),
+  drills:[
+    {n:'90/90 hip switches',dose:'2 × 8 each way',how:'Rotate both knees from side to side; the back leg works internal rotation.'},
+    {n:'Lying windscreen wipers',dose:'2 × 10',how:'On your back, feet wide, let both knees fall inwards together and back.'},
+    {n:'Piriformis stretch',dose:'3 × 30 s each side',how:'On your back, pull the knee across towards the opposite shoulder.'},
+    {n:'Quadruped hip rotation rocks',dose:'2 × 10 each side',how:'On hands and knees, swing the foot of one leg out to the side, then rock the hips back.'},
+    {n:'Seated windscreen wipers',dose:'2 × 10',how:'Sit on a chair, feet wide, let the knees drop in towards each other and back.',easy:true}]},
 
 // ═════════════ KNEE & ANKLE ═════════════
 knee_flex:{name:'Knee flexion',group:'knee',order:1,views:['side'],comp:[],norm:135,func:110,span:160,
@@ -285,12 +350,15 @@ function compCheck(list,start,now){const f=[];if(!start||!list)return f;
   if(list.includes('lean')&&Math.abs(now.tilt-start.tilt)>10)f.push('lean');
   if(list.includes('arch')&&now.fwd!=null&&start.fwd-now.fwd>10)f.push('arch');
   if(list.includes('stoop')&&now.fwd!=null&&now.fwd-start.fwd>12)f.push('stoop');
-  if(list.includes('shrug')&&now.shrug<start.shrug*.7)f.push('shrug');return f}
+  if(list.includes('shrug')&&now.shrug<start.shrug*.7)f.push('shrug');
+  if(list.includes('lift')&&Math.abs(now.tilt-start.tilt)>10)f.push('lift');return f}
 const COMP={lean:{live:'Trunk leaning — keep the body upright',txt:'trunk leaned sideways'},arch:{live:'Back arching — ribs down',txt:'lower back arched'},
-  stoop:{live:'Leaning forwards — stay tall',txt:'trunk leaned forwards'},shrug:{live:'Shoulder hitching up — keep it down',txt:'shoulder hitched up (shoulder-blade substitution)'}};
+  stoop:{live:'Leaning forwards — stay tall',txt:'trunk leaned forwards'},shrug:{live:'Shoulder hitching up — keep it down',txt:'shoulder hitched up (shoulder-blade substitution)'},
+  lift:{live:'Chest lifting or body rolling — keep it flat on the bench',txt:'chest lifted or the body rolled'}};
 // front/back views: the pose model can mix up left and right from behind, so put them back by where the shoulders are
 const PAIRS=[[1,4],[2,5],[3,6],[7,8],[9,10],[11,12],[13,14],[15,16],[17,18],[19,20],[21,22],[23,24],[25,26],[27,28],[29,30],[31,32]];
-function fixSides(P,view,W){if(view!=='front'&&view!=='back')return P;const dx=P[11].x-P[12].x;if(Math.abs(dx)<W*.02)return P;
+function fixSides(P,view,W){const hipsOnly=view==='feet'||view==='feetp';if(view==='feet')view='front';if(view==='feetp')view='back';if(view!=='front'&&view!=='back')return P;
+  let dx=P[11].x-P[12].x;if(hipsOnly||Math.abs(dx)<W*.02)dx=P[23].x-P[24].x;if(Math.abs(dx)<W*.02)return P;
   const ok=view==='front'?dx>0:dx<0;if(ok)return P;const Q=P.slice();for(const[a,b]of PAIRS){Q[a]=P[b];Q[b]=P[a]}return Q}
 const GROUPS=[['shoulder','Shoulder'],['hip','Hip'],['knee','Knee & ankle'],['spine','Spine & neck']];
 const api={TESTS:T,GROUPS,IDX,LEVELS,levelName,levelIdx,posture,compCheck,COMP,fixSides};
