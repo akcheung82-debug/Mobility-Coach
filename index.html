@@ -92,6 +92,11 @@ button:focus-visible,.ex:focus-visible{outline:3px solid var(--red);outline-offs
 .drill.easy{border-left-color:var(--ok)}
 .drill h3{margin-bottom:2px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.drill h3 small{font:600 13px Inter,sans-serif;color:var(--mut)}
 .drill p{margin:4px 0}.tag{font:600 12px Inter,sans-serif;border-radius:6px;padding:2px 7px;background:var(--ok);color:#fff}
+.phase{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0;background:var(--bg)}
+.phase.now{border:2px solid var(--red);background:var(--card)}.phase.done{opacity:.75}
+.phase h3{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:2px}.phase h3 small{font:500 13px Inter,sans-serif;color:var(--mut)}
+.phase .dose{font-weight:600;font-size:14px;margin:4px 0}.phase .gate{font-size:13px;color:var(--mut);margin:6px 0 0}
+.phase .drill{margin:10px 0 0}.tg.now{background:var(--red);color:#fff}
 .note{background:var(--card);border-radius:12px;padding:10px 14px;margin-top:12px;font-size:15px}
 /* client */
 .lifts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
@@ -131,7 +136,7 @@ details.hist summary{cursor:pointer;font-size:14px;color:var(--mut);margin-top:8
 .sh-chart{border:1px solid #dfe2e6;border-radius:10px;padding:10px 12px 6px}.sh-chart h2,.sh-sec{font-size:17px;margin:0 0 4px}
 .sh-tbl{width:100%;border-collapse:collapse;margin-top:14px;font-size:11.5px}
 .sh-tbl th{font:600 10.5px Inter,sans-serif;color:#5b636d;text-align:left;border-bottom:1.5px solid #16191d;padding:4px 6px}
-.sh-tbl td{border-bottom:1px solid #e3e6ea;padding:4px 6px;vertical-align:middle}.sh-tbl td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sh-tbl td{border-bottom:1px solid #e3e6ea;padding:3px 6px;vertical-align:middle}.sh-tbl td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sh-tbl .mv b{display:block;font-size:12px}.sh-tbl .mv span{color:#6b737d;font-size:10px}
 .up{color:#14833f;font-weight:600}.dn{color:#c0182f;font-weight:600}.eq{color:#6b737d}
 .st{display:inline-block;border-radius:6px;padding:2px 7px;color:#fff;font-weight:600;font-size:10.5px;white-space:nowrap}
@@ -579,8 +584,24 @@ function rulerSVG(t,lines,opt={}){ // a strip of spine levels, bottom = buttock,
   return`<svg class="prot" viewBox="0 0 220 ${opt.legend?222:208}" role="img" aria-label="${esc(opt.aria||'')}" style="max-width:360px">${s}${opt.legend?`<text x="4" y="216" font-size="10" fill="var(--mut)" font-family="Inter,sans-serif">Typical reach ${levelName(t.norm)} · functional ${levelName(t.func)} (approx. levels)</text>`:''}</svg>`}
 const gauge=(t,l,o)=>isLvl(t)?rulerSVG(t,l,o):protSVG(t,l,o);
 
+// ── strength through range: mobilise → own it (yielding holds) → strength at the edge (overcoming holds) → load it ──
+const PHASES=[
+  {n:'Mobilise',sub:'Get into the range',dose:'Daily or before training, 2–3 drills'},
+  {n:'Own the range',sub:'Yielding holds: hold the end position with your own muscles, or against a light load. Stay switched on — don’t just relax into the stretch.',dose:'Start 3 × 15–30 s, build to 4–6 × 45–60 s · about 60 s rest'},
+  {n:'Strength at the edge',sub:'Overcoming holds: push or pull hard into something that won’t move, at the end of the range.',dose:'3–5 × 3–5 s, maximal effort · 1–3 min rest'},
+  {n:'Load it',sub:'Slow tempo through the new range, then back into normal training.',dose:'3 × 6–8 · 4 s down, 2 s pause at the end of the range'}];
+const GATES=['Move on when the range is close to the functional minimum and it’s pain-free.',
+  'Move on when 4 holds of 45–60 s feel solid with no pain, and the retest is the same or better.',
+  'Move on after 2–4 weeks of overcoming holds with no flare-up.',''];
+function planFor(t,val,c,opts={}){const rt=rate(t,val),pain=!!opts.pain,gentle=isOlder(c)||t.prog?.gentle;
+  let start=rt.k==='lim'?0:rt.k==='func'?1:2;if(pain)start=0;
+  const dose=PHASES.map(p=>p.dose);if(gentle)dose[2]='3–5 × 3–5 s at 50–70% effort · 2 min rest';
+  if(pain)dose[2]='Not yet — wait until the movement is pain-free';
+  return{start,dose,gentle,pain,rt}}
+const phaseEx=(t,i,older)=>{if(i===0){const d=(older?t.drills.find(x=>x.easy):null)||t.drills[0];return[d.n,d.dose]}const pr=t.prog;if(!pr)return null;const e=[null,pr.own,pr.push,pr.load][i];return e?[e[0],e[1]]:null};
+
 // ── results ──
-let shown=null,urls=[];
+let shown=null,shownOth=null,urls=[];
 const freeUrls=()=>{urls.forEach(u=>URL.revokeObjectURL(u));urls=[]};
 const objUrl=b=>{const u=URL.createObjectURL(b);urls.push(u);return u};
 async function vidOf(r){if(r===shown&&tempVid&&!r.vid)return tempVid;if(!r.vid)return null;const b=await VDB.get(r.id);return b||null}
@@ -623,14 +644,21 @@ async function showResult(r,guest){
   $('#obsEnd').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',o.end===b.dataset.v));$('#obsNote').value=o.note||'';
   $('#obsWhereWrap').hidden=!t.symptoms;$('#obsWhere').innerHTML=(t.symptoms||[]).map(x=>`<button data-v="${esc(x)}" aria-pressed="${o.where===x}">${esc(x)}</button>`).join('');
   $('#obsWrap').hidden=!c;$('#setBase').hidden=!!isBase;$('#baseNote').textContent=isBase?`This is the baseline for ${SIDE_NAME[r.side].toLowerCase()} ${VIEW_SHORT[viewOf(r)].toLowerCase()} ${modeOf(r)} tests.`:'Use this if the first test was filmed badly.';
-  // drills
-  const older=isOlder(c),ds=[...t.drills].sort((a,b)=>older?(b.easy?1:0)-(a.easy?1:0):0);
-  $('#rPlan').textContent=rt.k==='full'?'Maintenance: pick one or two, 2–3 times a week.':older?'Start with the gentle versions, daily if comfortable, always in a pain-free range. Retest in 2–4 weeks.':'Do 2–3 of these daily or before training, then strengthen through the new range. Retest in 2–4 weeks.';
-  $('#rDrills').innerHTML=ds.map(d=>`<div class="drill${d.easy?' easy':''}"><h3>${esc(d.n)} <small>${esc(d.dose)}</small>${d.easy?' <span class="tag">Gentle start</span>':''}</h3><p>${esc(d.how)}</p></div>`).join('');
+  shownOth=oth;renderPlan(t,r,c,oth);
   $('#rOther').textContent=`Test ${SIDE_NAME[r.side==='L'?'R':'L'].toLowerCase()} side`;
   screen('result')}
+function renderPlan(t,r,c,oth){
+  const older=isOlder(c),ds=[...t.drills].sort((a,b)=>older?(b.easy?1:0)-(a.easy?1:0):0),pl=planFor(t,r.val,c,{pain:r.obs&&r.obs.pain});
+  const lowSide=oth&&Math.abs(change(t,oth.val,r.val).n)>=(isLvl(t)?2:10)?(r.val<oth.val?r.side:oth.side):null;
+  $('#rPlan').innerHTML=`Start at <b>phase ${pl.start+1}, ${PHASES[pl.start].n.toLowerCase()}</b>${pl.pain?' — pain was noted, so stay with gentle range work until it settles':''}${pl.start===2&&pl.rt.k==='full'?' — the range is there, so the job is strength at the end of it':''}. Earlier phases make a good warm-up. ${lowSide?`Work the ${SIDE_NAME[lowSide].toLowerCase()} side first, one side at a time, and give it one extra set until the sides are within 5°. `:''}Retest every 2–4 weeks.`;
+  $('#rDrills').innerHTML=PHASES.map((p,i)=>{const cls=i===pl.start?'now':i<pl.start?'done':'';
+    let body='';
+    if(i===0)body=ds.map(d=>`<div class="drill${d.easy?' easy':''}"><h3>${esc(d.n)} <small>${esc(d.dose)}</small>${d.easy?' <span class="tag">Gentle start</span>':''}</h3><p>${esc(d.how)}</p></div>`).join('');
+    else{const e=[null,t.prog?.own,t.prog?.push,t.prog?.load][i];if(e)body=`<div class="drill"><h3>${esc(e[0])}</h3><p>${esc(e[1])}</p></div>`}
+    return`<div class="phase ${cls}"><h3>${i+1} · ${p.n}${i===pl.start?' <span class="tg now">Start here</span>':i<pl.start?' <span class="tg">Warm-up</span>':' <span class="tg">Later</span>'}</h3>
+      <p style="margin:2px 0" class="small">${esc(p.sub)}</p><p class="dose">${esc(pl.dose[i])}</p>${body}${GATES[i]&&i>=pl.start?`<p class="gate">${esc(GATES[i])}</p>`:''}</div>`}).join('')}
 function saveObs(){const r=shown,c=client();if(!r||!c)return;r.obs=r.obs||{};saveDB()}
-$('#obsFlags').onclick=e=>{const b=e.target.closest('button');if(!b||!shown)return;shown.obs=shown.obs||{};shown.obs[b.dataset.v]=!shown.obs[b.dataset.v];b.setAttribute('aria-pressed',shown.obs[b.dataset.v]);saveObs()};
+$('#obsFlags').onclick=e=>{const b=e.target.closest('button');if(!b||!shown)return;shown.obs=shown.obs||{};shown.obs[b.dataset.v]=!shown.obs[b.dataset.v];b.setAttribute('aria-pressed',shown.obs[b.dataset.v]);saveObs();if(b.dataset.v==='pain')renderPlan(TESTS[shown.test],shown,client(),shownOth)};
 $('#obsEnd').onclick=e=>{const b=e.target.closest('button');if(!b||!shown)return;shown.obs=shown.obs||{};shown.obs.end=shown.obs.end===b.dataset.v?'':b.dataset.v;$('#obsEnd').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',shown.obs.end===x.dataset.v));saveObs()};
 $('#obsWhere').onclick=e=>{const b=e.target.closest('button');if(!b||!shown)return;shown.obs=shown.obs||{};shown.obs.where=shown.obs.where===b.dataset.v?'':b.dataset.v;$('#obsWhere').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',shown.obs.where===x.dataset.v));saveObs()};
 $('#obsNote').onchange=e=>{if(!shown)return;shown.obs=shown.obs||{};shown.obs.note=e.target.value.trim();saveObs()};
@@ -721,9 +749,10 @@ function buildSheet(c,at){
     rows.push(`<tr><td class="mv"><b>${esc(t.name)}</b><span>${esc(VIEW_SHORT[viewOf(worst)]||'')} · full ${esc(fmtV(t,t.norm))}</span></td><td class="n">${cell(L)}</td><td class="n">${cell(R_)}</td>
       <td class="n">L ${arrow(cP[0],u)}<br>R ${arrow(cP[1],u)}</td><td class="n">L ${arrow(cB[0],u)}<br>R ${arrow(cB[1],u)}</td><td>${spark}</td>
       <td><span class="st" style="background:${rt.col}">${rt.txt}</span>${asym>=(lv?2:10)?`<br><span class="dn" style="font-size:10px">L/R gap ${asym}${lv?' lvl':'°'}</span>`:''}</td></tr>`);
-    if(rt.k!=='full'||asym>=(lv?2:10)){const d=(isOlder(c)?t.drills.find(x=>x.easy):null)||t.drills[0];focus.push({t,pr:(rt.k==='lim'?0:rt.k==='func'?1:2)-(asym>=(lv?2:10)?.5:0)+worst.val/t.norm,
-      txt:`<b>${esc(t.name)}</b> — ${worst.side==='L'?'left':'right'} ${esc(fmtV(t,worst.val))}${asym>=(lv?2:10)?`, ${asym}${lv?' level':'°'} gap between sides`:''}. Start with ${esc(d.n.toLowerCase())}, ${esc(d.dose)}.`})}}
-  focus.sort((a,b)=>a.pr-b.pr);
+    if(rt.k!=='full'||asym>=(lv?2:10)){const pl=planFor(t,worst.val,c,{pain:worst.obs&&worst.obs.pain}),ex=phaseEx(t,pl.start,isOlder(c)),gap=asym>=(lv?2:10);
+      focus.push({t,j:t.prog?.joint||9,pr:worst.val/t.norm,
+      txt:`<b>${esc(JOINT[t.prog?.joint]||'')}: ${esc(t.name)}</b> — ${worst.side==='L'?'left':'right'} ${esc(fmtV(t,worst.val))}${gap?`, ${asym}${lv?' level':'°'} gap`:''}. <span style="color:#d61f3a;font-weight:600">Phase ${pl.start+1} ${esc(PHASES[pl.start].n.toLowerCase())}:</span> ${ex?esc(ex[0].toLowerCase()):''}, ${esc(pl.start===0&&ex?ex[1]:SHORTDOSE(pl)[pl.start])}${gap?`; ${worst.side==='L'?'left':'right'} side first, +1 set`:''}.`})}}
+  focus.sort((a,b)=>a.j-b.j||a.pr-b.pr);
   const dScore=(a,b)=>a==null||b==null?'':(b-a>0?`<span class="up">▲ ${b-a} pts</span>`:b-a<0?`<span class="dn">▼ ${a-b} pts</span>`:'<span class="eq">no change</span>');
   $('#sheet').innerHTML=`
   <div class="sh-top"><div><h1>MOBILITY REPORT</h1><small>Range of motion · ${tests.length} movement${tests.length===1?'':'s'} measured</small></div>
@@ -738,7 +767,7 @@ function buildSheet(c,at){
     </div>
     <table class="sh-tbl"><thead><tr><th>Movement</th><th style="text-align:right">Left now</th><th style="text-align:right">Right now</th><th style="text-align:right">Since last report</th><th style="text-align:right">Since baseline</th><th>Progress <span class="sh-legend"><i style="background:#d61f3a"></i>L<i style="background:#16191d"></i>R</span></th><th>Status</th></tr></thead><tbody>${rows.join('')}</tbody></table>
     <div class="sh-foot">
-      <div class="sh-focus"><h2 class="sh-sec">Focus for the next block</h2>${focus.length?`<ol>${focus.slice(0,4).map(f=>`<li>${f.txt}</li>`).join('')}</ol>`:'<p style="margin:4px 0">Everything is at full range — keep it with 2–3 short mobility sessions a week.</p>'}</div>
+      <div class="sh-focus"><h2 class="sh-sec">Plan for the next block — joint by joint, feet up</h2>${focus.length?`<ol>${focus.slice(0,4).map(f=>`<li>${f.txt}</li>`).join('')}</ol><p class="sh-note" style="margin:6px 0 0">Phases: 1 mobilise → 2 own the range (hold the end position, 15–60 s) → 3 strength at the edge (push into an immovable object, 3–5 s) → 4 load it with slow tempo. Move on once holds feel solid and pain-free.</p>`:'<p style="margin:4px 0">Everything is at full range — keep it with end-range holds and strength work 2–3 times a week.</p>'}</div>
       <div class="sh-note"><b style="color:#16191d">About these numbers</b><br>Measured with a phone camera and pose tracking (or by hand where marked in the app), filmed the same way each time. Expect a few degrees between takes, so look at the trend rather than single changes of under 5°. Reference ranges are general adult guides (AAOS-style), not a diagnosis. Status shows the side with less range. “Since baseline” compares with the first test of the same movement, side and set-up.</div>
     </div>
   </div>`}
@@ -757,10 +786,12 @@ function scoreSVG(h,reps){const W=480,H=150,l=34,r=14,tp=12,b=24;if(!h.length)re
     const every=Math.ceil(h.length/7);if(i%every===0||i===h.length-1)s+=`<text x="${f2(X(i))}" y="${H-8}" font-size="9.5" text-anchor="middle" fill="#6b737d">${new Date(x.d).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</text>`});
   return`<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mobility score over time">${s}</svg><div class="sh-legend" style="text-align:right">○ report · ● test day</div>`}
 const f2=n=>Math.round(n*10)/10;
+const SHORTDOSE=pl=>['','3 × 15–30 s holds',pl.pain?'not yet':pl.gentle?'3–5 × 3–5 s at 50–70%':'3–5 × 3–5 s max effort','3 × 6–8 slow'];
+const JOINT={1:'Ankle',2:'Knee',3:'Hip',4:'Trunk',5:'Shoulder',6:'Neck'};
 // fit the A4 sheet to the phone screen, and to one page when printing
 function fitSheet(z){const sh=$('#sheet'),w=$('#report').clientWidth-24;sh.style.zoom=z||Math.min(1,w/794)}
 window.addEventListener('resize',()=>{if(!$('#report').hidden)fitSheet()});
-window.addEventListener('beforeprint',()=>{const sh=$('#sheet');sh.style.zoom=1;const h=sh.offsetHeight;sh.style.zoom=Math.min(1,1060/h)});
+window.addEventListener('beforeprint',()=>{const sh=$('#sheet');sh.style.zoom=1;let z=Math.min(1,1030/sh.offsetHeight);sh.style.zoom=z;for(let i=0;i<8&&sh.getBoundingClientRect().height>1030;i++){z*=.97;sh.style.zoom=z}});
 window.addEventListener('afterprint',()=>fitSheet());
 $('#cReport').onclick=()=>openReport();
 $('#rpBack').onclick=()=>openClient();

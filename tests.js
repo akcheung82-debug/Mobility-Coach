@@ -364,6 +364,78 @@ neck_side:{name:'Neck side bend',group:'spine',order:5,views:['front','back'],co
     {n:'Gentle seated tilts',dose:'2 × 8 each side',how:'Sit tall and simply tilt the ear towards the shoulder, no hand pressure.',easy:true}]},
 };
 for(const k in T){T[k].key=k;T[k].views=T[k].views||['side']}
+/* ── STRENGTH THROUGH RANGE: the plan after mobilising ──
+   own  = yielding hold: get to the end of the range and hold it there with your own muscles (or a light load)
+   push = overcoming hold: push or pull hard into something that won't move, at the end of the range
+   load = slow-tempo loading through the new range
+   joint = order for the joint-by-joint plan (feet up: ankle 1, knee 2, hip 3, trunk 4, shoulder 5, neck 6) */
+const PROG={
+  sh_flex:{joint:5,own:['Wall lift-off hold','Face a wall, slide the arms up to the top of your range, then lift the hands a few centimetres off the wall and hold them there.'],
+    push:['Overhead doorframe press','Arms overhead at the end of your range under a doorframe or rack pins. Press up into it as hard as you can.'],
+    load:['Slow dumbbell pullover','Lie on a bench, lower a light dumbbell behind the head over 4 s to the end of your range, pause 2 s, return.']},
+  sh_ext:{joint:5,own:['Bench dip bottom hold','Hands on a bench behind you, lower to the deepest comfortable dip and hold, chest up, shoulders back.'],
+    push:['Backward wall press','Stand with your back to a wall, straight arms behind you at the end of your range. Press the hands back into the wall hard.'],
+    load:['Slow bench dips','Lower over 4 s to the bottom position, pause 2 s, press up.']},
+  sh_abd:{joint:5,own:['Side-on wall lift-off hold','Stand side-on to a wall, slide the arm up to the top of your range, lift the hand off the wall and hold it there.'],
+    push:['Side doorframe press','Arm up at the end of your range against a doorframe. Press up and out into it as hard as you can.'],
+    load:['Slow landmine press','Lower the bar over 4 s with the arm going out to the side, pause 2 s at the bottom of the range.']},
+  sh_er:{joint:5,own:['End-range rotation hold','Lying, arm out at 90°. Rotate back as far as it goes and hold the hand just off the bench, with a light weight when it gets easy.'],
+    push:['Doorframe rotation press','Forearm against a doorframe at the end of your rotation range. Press the forearm back into it hard.'],
+    load:['Slow side-lying rotations','Light dumbbell, lower over 4 s, pause 2 s at the end of the range.']},
+  sh_ir:{joint:5,own:['Sleeper lift-off hold','In the sleeper position ease to the end of the range, then lift the hand a centimetre and hold it there by itself.'],
+    push:['Internal rotation press','At the end of the range, press the forearm forwards and down into a partner’s hand or a fixed pad.'],
+    load:['Slow side-lying internal rotations','Light dumbbell, lower over 4 s, pause 2 s at the end of the range.']},
+  sh_fir:{joint:5,own:['Hand-behind-back hover','Slide the hand as high up the spine as it goes, lift it a centimetre off the back and hold.'],
+    push:['Towel tug','Hand behind the back holding a towel, top hand fixes it. Pull the bottom hand down and away hard for a few seconds.'],
+    load:['Slow towel slides','Let the top hand pull the bottom hand up over 4 s, pause 2 s at the top.']},
+  sh_er_prone:{joint:5,own:['Prone W hold','Face down, arms in a W by the head. Lift the hands and elbows off the floor and hold.'],
+    push:['Prone rotation press','Face down, forearm at the end of your rotation range. Press the back of the hand up into a partner’s hand or a fixed pad.'],
+    load:['Slow prone rotations','Light dumbbell, lower over 4 s, pause 2 s at the end of the range.']},
+  hip_flex:{joint:3,own:['Standing knee-raise hold','Stand tall, lift the knee as high as it goes without using the hands and hold it there.'],
+    push:['Seated knee drive','Seated, hands pressing down on top of the thigh. Drive the knee up into the hands as hard as you can.'],
+    load:['Slow banded marches','Band round the feet, lift the knee high and lower over 4 s.']},
+  hip_ext:{joint:3,own:['Long lunge hold','Long half-kneeling lunge, glute of the back leg squeezed, ribs down. Hold actively, don’t sag.'],
+    push:['Back-knee floor press','Half-kneeling, press the back knee down and back into the floor as hard as you can.'],
+    load:['Slow reverse lunges','Step back and lower over 4 s, pause 2 s at the bottom.']},
+  hip_slr:{joint:3,own:['Active leg-raise hold','Lying, lift the straight leg as high as it goes without help and hold it there.'],
+    push:['Strap heel press','Leg up at the end of the range in a strap. Push the heel down into the strap as hard as you can.'],
+    load:['Slow single-leg RDL','Lower over 4 s to the stretched position, pause 2 s, return.']},
+  hip_abd:{joint:3,own:['Cossack bottom hold','Wide stance, sit into one hip, other leg straight. Hold the bottom position, using a support if needed.'],
+    push:['Straddle knee press','Sit in a wide straddle, hands on the inside of the knees. Press the legs in against the hands hard.'],
+    load:['Slow lateral lunges','Lower into the side over 4 s, pause 2 s at the bottom.']},
+  faber:{joint:3,own:['Butterfly lift-off hold','Soles together, sit tall, let the knees drop as far as they go and then hold them there with your own muscles.'],
+    push:['Butterfly knee press','Soles together, hands on the knees. Press the knees up into the hands as hard as you can.'],
+    load:['Slow 90/90 transitions','Rotate from one side to the other over 4 s, pausing 2 s in each end position.']},
+  hip_er:{joint:3,own:['90/90 front-leg hover','Sit in 90/90 and lift the front shin a little off the floor. Hold.'],
+    push:['Pigeon press','In the pigeon position, press the front shin down into the floor as hard as you can.'],
+    load:['Slow banded hip rotations','Seated, band round the ankle, rotate out over 4 s, pause 2 s.']},
+  hip_ir:{joint:3,own:['90/90 back-leg lift-off','Sit in 90/90 and lift the back foot and knee a little off the floor. Hold.'],
+    push:['Seated rotation press','Seated, let the knee drop in, then push the foot outwards into a partner’s hand or a fixed pad.'],
+    load:['Slow 90/90 back-leg lifts','Lift and lower over 4 s, pausing 2 s at the top.']},
+  knee_flex:{joint:2,own:['Heel-to-bum hold','Standing, curl the heel to the bum without hands and hold it as high as it goes.'],
+    push:['Prone heel press','Face down at the end of the range, press the heel back into a partner’s hand or a band anchored behind.'],
+    load:['Slow split squats','Knee travels forwards over the toes, lower over 4 s, pause 2 s at the bottom.']},
+  ankle_df:{joint:1,own:['Knee-over-toe split squat hold','Front knee forwards over the toes, heel down, and hold the bottom position.'],
+    push:['Toe pull into a bar','Foot under a fixed bar or heavy bench, pull the toes up into it as hard as you can.'],
+    load:['Slow heel-elevated squats','Heels on a plate, lower over 4 s, pause 2 s at the bottom.']},
+  fwd_bend:{joint:3,own:['Active pike hold','Sit in a pike, quads switched on, reach forwards to the end of the range and hold without pulling on anything.'],
+    push:['Pin RDL pull','Bar set on pins at your stretched position. Pull up into the pins as hard as you can.'],
+    load:['Slow RDL','Lower over 4 s to the stretched position, pause 2 s, return.']},
+  side_bend:{joint:4,own:['Side-bend hold','Bend to the end of the range with a light weight in the hand and hold it there.'],
+    push:['Side doorframe push','Bent to the end of the range, push the side of the body back into a doorframe or partner hard.'],
+    load:['Slow 45° side bends','Lower over 4 s, pause 2 s at the bottom.']},
+  t_rot:{joint:4,own:['Rotation end-range hold','In the lumbar-locked position, turn the elbow up as far as it goes and hold it there.'],
+    push:['Rotation band press','Half-kneeling at the end of your rotation, press into a band or partner’s hand hard.'],
+    load:['Slow landmine rotations','Rotate over 4 s, pause 2 s at each end.']},
+  t_ext:{joint:4,own:['Prone chest-lift hold','Face down, hands behind the head, lift the chest off the floor and hold.'],
+    push:['Seated wall press','Sit with your back to a wall at the end of your extension, press the upper back into the wall hard.'],
+    load:['Slow foam-roller extensions','Extend over 4 s, pause 2 s at the end of the range.']},
+  neck_side:{joint:6,gentle:true,own:['Neck tilt hold','Tilt to the end of the range, take the hand away and hold the position with your own muscles.'],
+    push:['Gentle neck side press','Hand on the side of the head, press the head into the hand at half effort. Never maximal for the neck.'],
+    load:['Banded neck side holds','Light band round the head, hold the head level against it.']},
+};
+for(const k in PROG)if(T[k])T[k].prog=PROG[k];
+
 // hand-behind-back: height up the trunk as % of the hip-joint-to-shoulder line → approximate spine level
 const LEVELS=[['Buttock',0],['Sacrum',12],['L5',20],['L3',32],['L1',44],['T12',48],['T10',56],['T7',66],['T4',78]];
 const levelName=v=>{let n=LEVELS[0][0];for(const[l,f]of LEVELS)if(v>=f-2)n=l;return n};
