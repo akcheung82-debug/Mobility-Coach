@@ -473,7 +473,7 @@ video.addEventListener('ended',()=>{if(run&&mode==='file'){run=false;msg(peak!=n
 const mirrored=()=>mode==='live'&&S.cam==='user';
 function handle(res){
   const L=res.landmarks&&res.landmarks[0];g.clearRect(0,0,cv.width,cv.height);
-  if(!L){smooth=null;msg(view==='prone'?'Lie face down, tested side nearest the camera':view==='back'?'Step into the frame, back to the camera':view==='front'?'Step into the frame, facing the camera':view==='feet'||view==='feetp'?'Lie down with the phone at the feet end':'Step into the frame, side-on');return}
+  if(!L){smooth=null;vals=[];msg(view==='prone'?'Lie face down, tested side nearest the camera':view==='back'?'Step into the frame, back to the camera':view==='front'?'Step into the frame, facing the camera':view==='feet'||view==='feetp'?'Lie down with the phone at the feet end':'Step into the frame, side-on');return}
   const W=cv.width,H=cv.height;
   let P=fixSides(L.map(p=>({x:p.x*W,y:p.y*H,v:p.visibility??1})),view,W);
   if(smooth)P=P.map((p,i)=>({x:smooth[i].x+.6*(p.x-smooth[i].x),y:smooth[i].y+.6*(p.y-smooth[i].y),v:smooth[i].v+.25*(p.v-smooth[i].v)}));
@@ -482,13 +482,25 @@ function handle(res){
   if(m.lost){msg(`Can’t see the ${SIDE_NAME[side].toLowerCase()} ${partName(m.lost)} clearly — ${view==='front'?'face the camera':view==='back'?'back to the camera, arms clear of the body':view==='head'?'both shoulders in view from the head end':view==='feet'||view==='feetp'?'both hips and knees in view from the feet end':'turn that side to the camera'}`,'bad');return}
   // compensation: compare posture now with how they stood at the start
   let flags=[];try{const p=posture(P,side,view);if(postN<6){postN++;if(postN===6)post0=p}else flags=compCheck(test.comp,post0,p)}catch{}
-  vals.push(m.val);if(vals.length>5)vals.shift();cur=[...vals].sort((a,b)=>a-b)[vals.length>>1];
+  // reject frames that can't be a real person doing this test (a "body" found in a busy background, a jump, a tiny skeleton)
+  const bad=implausible(P,m,W,H);if(bad){vals=[];msg(bad,'bad');return}
+  vals.push(m.val);if(vals.length>8)vals.shift();const srt=[...vals].sort((a,b)=>a-b);cur=srt[srt.length>>1];
   $('#hudNow').textContent=fmtV(test,cur);
-  if(vals.length>=3&&(peak==null||cur>peak)){peak=cur;peakFlags=flags;$('#hudPeak').textContent=fmtV(test,peak);$('#save').disabled=false;$('#save').textContent=`Save ${fmtV(test,peak)}`;
+  // the peak only counts once the position is held steady for a moment (about a quarter of a second)
+  const last=vals.slice(-7),steady=last.length>=7&&Math.max(...last)-Math.min(...last)<=(isLvl(test)?4:6),cand=steady?[...last].sort((a,b)=>a-b)[3]:null;
+  if(steady&&(peak==null||cand>peak)){peak=cand;peakFlags=flags;$('#hudPeak').textContent=fmtV(test,peak);$('#save').disabled=false;$('#save').textContent=`Save ${fmtV(test,peak)}`;
     const now=performance.now();if(now-lastSnapAt>120){lastSnapAt=now;grabSnap()}}
   if(m.warn)msg(m.warn,'bad');else if(flags.length)msg(COMP[flags[0]].live,'bad');
-  else if(peak!=null&&cur<peak-(isLvl(test)?8:15))msg(`Peak ${fmtV(test,peak)}. Go again to beat it, or press Save.${recFull?' (Video stopped at 90 s.)':''}`);
+  else if(peak!=null&&cur<peak-(isLvl(test)?8:15))msg(`Peak ${fmtV(test,peak)}. Go again and hold the end position for a second to beat it, or press Save.${recFull?' (Video stopped at 90 s.)':''}`);
   else msg((rec?'● ':'')+txt(test.move,view))}
+const UPRIGHT=new Set(['sh_flex','sh_ext','sh_abd','sh_fir','hip_flex','hip_ext','hip_abd','knee_flex','ankle_df','side_bend','t_ext']);
+function implausible(P,m,W,H){
+  if(m.val>test.span+15)return'Reading jumped — keep the whole body in shot, ideally against a plain background';
+  const act=(m.act||[]).filter(i=>P[i]);if(act.length&&act.reduce((a,i)=>a+P[i].v,0)/act.length<.55)return'Tracking is unsure — get the whole body in shot, in good light, against a plain background';
+  const sm={x:(P[11].x+P[12].x)/2,y:(P[11].y+P[12].y)/2},hm={x:(P[23].x+P[24].x)/2,y:(P[23].y+P[24].y)/2},torso=Math.hypot(sm.x-hm.x,sm.y-hm.y);
+  if(Math.min(P[23].v,P[24].v,P[11].v,P[12].v)>.4&&torso<Math.max(W,H)*.06)return'The body looks too small — move the phone closer';
+  if(UPRIGHT.has(test.key)&&Math.min(P[23].v,P[24].v,P[11].v,P[12].v)>.4&&!(sm.y<hm.y-torso*.5))return'Lost track of the body — stand upright, whole body in shot, against a plain background';
+  return''}
 const PART={11:'shoulder',12:'shoulder',13:'elbow',14:'elbow',15:'wrist',16:'wrist',23:'hip',24:'hip',25:'knee',26:'knee',27:'ankle',28:'ankle',29:'heel',30:'heel',31:'foot',32:'foot',7:'ear',8:'ear',0:'face'};
 const partName=l=>[...new Set(l.map(i=>PART[i]||'body'))].slice(0,2).join(' and ');
 
@@ -806,7 +818,7 @@ function renderReps(){const c=client(),r=(c&&c.reports||[]).slice().sort().rever
 // ── start-up ──
 renderClientBar();renderGrid();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.__mc={TESTS,render,setTest:(k,v)=>{test=TESTS[k];view=v||test.views[0]},setPeak:v=>{peak=v},showResult,VDB,openClient};
+window.__mc={TESTS,render,handle:(r)=>handle(r),startFake:(k,sd,vw)=>{test=TESTS[k];side=sd;view=vw;mode="file";resetSession();smooth=null;cv.width=720;cv.height=1280},getPeak:()=>peak,setTest:(k,v)=>{test=TESTS[k];view=v||test.views[0]},setPeak:v=>{peak=v},showResult,VDB,openClient};
 }
 </script>
 </body>

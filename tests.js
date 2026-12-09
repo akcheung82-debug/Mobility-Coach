@@ -38,7 +38,7 @@ const DEG=180/Math.PI,ang=(a,b)=>Math.acos(Math.max(-1,Math.min(1,dot(a,b)/((len
 const sang=(a,b,pos)=>{const s=Math.atan2(crs(a,b),dot(a,b))*DEG;return crs(a,pos)>=0?s:-s}; // signed: + towards pos
 const perp=(d,toward)=>{const n=[-d[1],d[0]];return dot(n,toward)>=0?n:[-n[0],-n[1]]};
 const neg=a=>[-a[0],-a[1]],mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2,v:Math.min(a.v,b.v)});
-const IDX={L:{sh:11,el:13,wr:15,hip:23,kn:25,an:27,heel:29,toe:31,ear:7},R:{sh:12,el:14,wr:16,hip:24,kn:26,an:28,heel:30,toe:32,ear:8}};
+const IDX={L:{sh:11,el:13,wr:15,hip:23,kn:25,an:27,heel:29,toe:31,ear:7,eye:2},R:{sh:12,el:14,wr:16,hip:24,kn:26,an:28,heel:30,toe:32,ear:8,eye:5}};
 const other=s=>s==='L'?'R':'L';
 function pts(P,side,keys,minV=.4){const J=IDX[side],O=IDX[other(side)],o={},lost=[];
   for(const k of keys){const far=k.startsWith('o'),kk=far?k.slice(1):k,i=far?O[kk]:k==='nose'?0:J[kk];o[k]=P[i];if(!P[i]||P[i].v<minV)lost.push(i)}
@@ -312,7 +312,8 @@ side_bend:{name:'Trunk side bend',group:'spine',order:2,views:['front','back'],c
   limits:'Tight obliques, quadratus lumborum and lats, or a stiff mid-back.',
   anatomy:{front:true,abd:14,noDb:true,t:['abs'],m:'Obliques · QL · lats'},
   measure:(P,side)=>{const J=pts(P,side,['sh','osh','hip','ohip']);if(J.lost)return J;
-    const ms=mid(J.sh,J.osh),mh=mid(J.hip,J.ohip),tr=sub(ms,mh),lat=sub(J.hip,J.ohip),up=[0,-1];let a=ang(up,tr);if(dot(tr,lat)<0)a=0;
+    // measured from the line square to the hips, so a tilted phone or a hip that hitches doesn't change the reading
+    const ms=mid(J.sh,J.osh),mh=mid(J.hip,J.ohip),tr=sub(ms,mh),lat=sub(J.hip,J.ohip),up=perp(lat,[0,-1]);let a=ang(up,tr);if(dot(tr,lat)<0)a=0;
     return{val:a,c:mh,ref:up,pos:lat,end:ms,act:act(side,['sh','osh','hip','ohip'])}},
   drills:[
     {n:'Standing side bend with reach',dose:'2 × 8 each side',how:'Arm overhead, reach up and over, keeping both feet planted.'},
@@ -347,13 +348,16 @@ t_ext:{name:'Thoracic extension (seated)',group:'spine',order:4,views:['side'],c
     {n:'Prone Y and T lifts',dose:'2 × 10 each',how:'Face down, lift the arms in a Y then a T with thumbs up, squeezing the shoulder blades — strength to hold the new range.'},
     {n:'Wall angels',dose:'2 × 10',how:'Back to a wall, arms in a W, slide up to a Y keeping the ribs down.'},
     {n:'Seated chair-back extension',dose:'2 × 8, 3 s hold',how:'Sit in a chair with a backrest at mid-back height, hands behind head, and gently lean back over it.',easy:true}]},
-neck_side:{name:'Neck side bend',group:'spine',order:5,views:['front','back'],comp:['shrug'],norm:45,func:30,span:60,
+neck_side:{name:'Neck side bend',group:'spine',order:5,views:['front','back'],comp:['shrug','level'],norm:45,func:30,span:60,
   setup:'Phone facing you at face height, about 1 m away, head and shoulders in shot. Sit or stand tall.',
-  move:'Look straight ahead and tilt the ear towards the shoulder. Keep the shoulders level — don’t lift the shoulder to meet the ear.',
+  move:'Look straight ahead — don’t look up or turn — and tilt the ear towards the shoulder. Keep both shoulders level and still; don’t lift one to meet the ear.',
   limits:'Tight upper traps and levator scapulae, often from desk work or driving. Stop if you feel dizzy, tingling or arm pain.',
   anatomy:{front:true,abd:8,noDb:true,t:['traps'],m:'Upper traps · levator scapulae'},
-  measure:(P,side)=>{const J=pts(P,side,['sh','osh','ear','oear']);if(J.lost)return J;
-    const shV=sub(J.osh,J.sh),eaV=sub(J.oear,J.ear),ms=mid(J.sh,J.osh),me=mid(J.ear,J.oear),upRef=perp(shV,sub(me,ms));
+  measure:(P,side,view)=>{const J=pts(P,side,['sh','osh','ear','oear']);if(J.lost)return J;
+    // head line: ears, steadied with the eyes when the face is visible (the ear points wobble when the head turns)
+    const shV=sub(J.osh,J.sh),eyA=P[IDX[side].eye],eyB=P[IDX[other(side)].eye],u=v=>{const l=len(v)||1;return[v[0]/l,v[1]/l]};
+    let eaV=u(sub(J.oear,J.ear));if(view!=='back'&&eyA&&eyB&&eyA.v>.5&&eyB.v>.5){const e=u(sub(eyB,eyA));eaV=[eaV[0]+e[0],eaV[1]+e[1]]}
+    const ms=mid(J.sh,J.osh),me=mid(J.ear,J.oear),upRef=perp(shV,sub(me,ms));
     let a=ang(shV,eaV);const dS=Math.hypot(J.ear.x-J.sh.x,J.ear.y-J.sh.y),dO=Math.hypot(J.oear.x-J.osh.x,J.oear.y-J.osh.y);if(dS>dO)a=0;
     const L=Math.hypot(me.x-ms.x,me.y-ms.y),hd=perp(eaV,upRef),hl=len(hd)||1,end={x:ms.x+hd[0]/hl*L,y:ms.y+hd[1]/hl*L};
     return{val:a,c:ms,ref:upRef,pos:sub(J.sh,J.osh),end,act:act(side,['sh','osh','ear','oear'])}},
@@ -445,15 +449,18 @@ function posture(P,side,view){const J=IDX[side],O=IDX[other(side)],o={};
   const hm=mid(P[J.hip],P[O.hip]),sm=mid(P[J.sh],P[O.sh]),tr=sub(sm,hm),tl=len(tr)||1;
   o.tilt=Math.atan2(tr[0],-tr[1])*DEG; // sideways tilt (front/back)
   if(view==='side'){const sh=P[J.sh],hp=P[J.hip],t=sub(sh,hp);o.fwd=sang([0,-1],t,facing(P,{ear:P[J.ear]}))}
-  o.shrug=Math.hypot(P[J.ear].x-P[J.sh].x,P[J.ear].y-P[J.sh].y)/tl;return o}
+  o.shrug=Math.hypot(P[J.ear].x-P[J.sh].x,P[J.ear].y-P[J.sh].y)/tl;
+  const sl=sub(P[O.sh],P[J.sh]);o.shl=Math.atan2(sl[1],Math.abs(sl[0])||1e-6)*DEG;return o}
 function compCheck(list,start,now){const f=[];if(!start||!list)return f;
   if(list.includes('lean')&&Math.abs(now.tilt-start.tilt)>10)f.push('lean');
   if(list.includes('arch')&&now.fwd!=null&&start.fwd-now.fwd>10)f.push('arch');
   if(list.includes('stoop')&&now.fwd!=null&&now.fwd-start.fwd>12)f.push('stoop');
   if(list.includes('shrug')&&now.shrug<start.shrug*.7)f.push('shrug');
+  if(list.includes('level')&&Math.abs(now.shl-start.shl)>5)f.push('level');
   if(list.includes('lift')&&Math.abs(now.tilt-start.tilt)>10)f.push('lift');return f}
 const COMP={lean:{live:'Trunk leaning — keep the body upright',txt:'trunk leaned sideways'},arch:{live:'Back arching — ribs down',txt:'lower back arched'},
   stoop:{live:'Leaning forwards — stay tall',txt:'trunk leaned forwards'},shrug:{live:'Shoulder hitching up — keep it down',txt:'shoulder hitched up (shoulder-blade substitution)'},
+  level:{live:'Shoulders tilting — keep them level, it hides some of the neck’s movement',txt:'shoulders tilted (the neck itself moved a little less)'},
   lift:{live:'Chest lifting or body rolling — keep it flat on the bench',txt:'chest lifted or the body rolled'}};
 // front/back views: the pose model can mix up left and right from behind, so put them back by where the shoulders are
 const PAIRS=[[1,4],[2,5],[3,6],[7,8],[9,10],[11,12],[13,14],[15,16],[17,18],[19,20],[21,22],[23,24],[25,26],[27,28],[29,30],[31,32]];
