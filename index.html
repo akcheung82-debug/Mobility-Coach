@@ -117,6 +117,30 @@ details.hist summary{cursor:pointer;font-size:14px;color:var(--mut);margin-top:8
 .tg.b{background:var(--ink);color:var(--bg)}
 .recdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff3b55;margin-right:6px;vertical-align:1px}
 @media(prefers-reduced-motion:no-preference){.recdot{animation:bl 1s steps(2) infinite}}@keyframes bl{50%{opacity:.2}}
+/* client report: an A4 sheet, white paper in both themes */
+#report{background:#e9ecef}#report .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px max(12px,env(safe-area-inset-left));padding-top:max(12px,env(safe-area-inset-top))}
+#report .tools input{font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:180px}
+.sheetwrap{padding:0 12px 24px;overflow:hidden}
+.sheet{width:794px;background:#fff;color:#16191d;font:12px/1.4 Inter,system-ui,sans-serif;box-shadow:0 2px 14px #0002;margin:0 auto;color-scheme:light}
+.sheet h1,.sheet h2,.sheet .num{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:700;line-height:1;margin:0}
+.sh-top{background:#d61f3a;color:#fff;padding:18px 28px 16px;display:flex;justify-content:space-between;gap:16px;align-items:flex-end}
+.sh-top h1{font-size:34px;letter-spacing:.5px}.sh-top .who{text-align:right}.sh-top .who b{display:block;font:700 26px "Barlow Condensed",Impact,sans-serif}.sh-top small{opacity:.92;font-size:11.5px}
+.sh-body{padding:16px 28px 18px}
+.sh-kpis{display:grid;grid-template-columns:210px 1fr;gap:16px;align-items:stretch}
+.sh-score{border:1px solid #dfe2e6;border-radius:10px;padding:12px 14px}.sh-score .num{font-size:52px}.sh-score .lab{font-size:11px;color:#5b636d;text-transform:none}
+.sh-chart{border:1px solid #dfe2e6;border-radius:10px;padding:10px 12px 6px}.sh-chart h2,.sh-sec{font-size:17px;margin:0 0 4px}
+.sh-tbl{width:100%;border-collapse:collapse;margin-top:14px;font-size:11.5px}
+.sh-tbl th{font:600 10.5px Inter,sans-serif;color:#5b636d;text-align:left;border-bottom:1.5px solid #16191d;padding:4px 6px}
+.sh-tbl td{border-bottom:1px solid #e3e6ea;padding:4px 6px;vertical-align:middle}.sh-tbl td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sh-tbl .mv b{display:block;font-size:12px}.sh-tbl .mv span{color:#6b737d;font-size:10px}
+.up{color:#14833f;font-weight:600}.dn{color:#c0182f;font-weight:600}.eq{color:#6b737d}
+.st{display:inline-block;border-radius:6px;padding:2px 7px;color:#fff;font-weight:600;font-size:10.5px;white-space:nowrap}
+.sh-foot{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-top:14px}
+.sh-focus ol{margin:4px 0 0;padding-left:18px}.sh-focus li{margin:3px 0}
+.sh-note{font-size:9.5px;color:#6b737d;line-height:1.4}
+.sh-legend{font-size:10px;color:#5b636d}.sh-legend i{display:inline-block;width:14px;height:3px;vertical-align:3px;margin:0 4px 0 8px}
+.replist{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+@media print{@page{size:A4;margin:8mm}body{background:#fff!important}#report{background:#fff!important}.noprint{display:none!important}.sheetwrap{padding:0;overflow:visible}.sheet{box-shadow:none;margin:0}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -255,14 +279,26 @@ details.hist summary{cursor:pointer;font-size:14px;color:var(--mut);margin-top:8
   <section class="band"><div class="wrap">
     <button class="btn ghost" id="cBack">← All tests</button>
     <h1 id="cName" style="margin-top:18px">Client</h1><p class="mut" id="cNotes" style="margin:6px 0 0"></p>
-    <div class="row" style="margin-top:14px"><button class="btn ghost" id="cEdit">Edit</button><button class="btn ghost" id="cCopy">Copy summary</button><button class="btn ghost" id="cExport">Export backup</button><button class="btn ghost" id="cImport">Import backup</button><button class="btn ghost" id="cDelete">Delete client</button></div>
+    <div class="row" style="margin-top:14px"><button class="btn ghost" id="cEdit">Edit</button><button class="btn red" id="cReport">Client report</button><button class="btn ghost" id="cCopy">Copy summary</button><button class="btn ghost" id="cExport">Export backup</button><button class="btn ghost" id="cImport">Import backup</button><button class="btn ghost" id="cDelete">Delete client</button></div>
     <input type="file" id="impFile" accept="application/json,.json" hidden>
     <div id="cMsg"></div>
     <form class="form panel" id="editClient" hidden><label>Name<input id="ecName" required maxlength="40"></label><label>Age<input id="ecAge" type="number" min="5" max="110" inputmode="numeric"></label><label>Notes<input id="ecNotes" maxlength="140"></label><div class="row"><button class="btn red" type="submit">Save</button><button class="btn ghost" type="button" id="ecCancel">Cancel</button></div></form>
+    <div id="cReps"></div>
     <h2 style="margin-top:28px">Range of motion</h2>
     <p class="small mut" style="margin:-6px 0 12px"><span style="color:var(--red);font-weight:600">Red = left</span> · <b>dark = right</b> · dashed = baseline. Tap a date to see that test and its video.</p>
     <div class="lifts" id="cTests"></div>
   </div></section>
+</main>
+
+<main id="report" hidden>
+  <div class="tools noprint">
+    <button class="btn ghost" id="rpBack">← Client</button>
+    <button class="btn red" id="rpPrint">Save as PDF / print</button>
+    <button class="btn ghost" id="rpSave">Save this report</button>
+    <input id="rpCoach" maxlength="40" placeholder="Prepared by (your name)" aria-label="Prepared by">
+    <span class="small mut" id="rpMsg"></span>
+  </div>
+  <div class="sheetwrap"><div class="sheet" id="sheet"></div></div>
 </main>
 
 <script src="anatomy.js"></script>
@@ -283,8 +319,8 @@ const MODELS={fast:'https://storage.googleapis.com/mediapipe-models/pose_landmar
   accurate:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task'};
 const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[27,31],[28,30],[30,32],[28,32],[7,11],[8,12]];
 const SIDE_NAME={L:'Left',R:'Right'},OKC='#1f9d55',AMB='#d98a00',RED='#d61f3a';
-const VIEW={side:'Side view',front:'Facing camera',back:'From behind',lying:'Lying, side view',feet:'From the feet end, lying on the back',feetp:'From the feet end, lying face down',prone:'Lying face down, side view'};
-const VIEW_SHORT={side:'Side',front:'Front',back:'Back',lying:'Lying',feet:'Feet end',feetp:'Feet end',prone:'Face down'};
+const VIEW={side:'Side view',front:'Facing camera',back:'From behind',lying:'Lying, side view',feet:'From the feet end, lying on the back',feetp:'From the feet end, lying face down',prone:'Lying face down, side view',head:'From the head end, on all fours'};
+const VIEW_SHORT={side:'Side',front:'Front',back:'Back',lying:'Lying',feet:'Feet end',feetp:'Feet end',prone:'Face down',head:'Head end'};
 const VIEW_WHY={front:'Front: steadiest tracking.',back:'Behind: shows the shoulder blade, so you can spot hitching or winging.',side:'Standing: quick on the gym floor.',lying:'Lying: the bench steadies the shoulder blade — the standard way to measure it.'};
 
 // ── values, ratings, comparisons ──
@@ -337,7 +373,7 @@ function renderGrid(){
     return`<button class="ex" data-k="${t.key}">${pic(t)}<b>${t.name}</b><em class="mus">${t.anatomy.m}</em><span>${t.views.map(v=>VIEW_SHORT[v]).join(' or ')} · ${isLvl(t)?'target '+levelName(t.norm):'full '+t.norm+'°'}</span>${L||R?`<span class="lr">${chip('L',L,t)}${chip('R',R,t)}</span>`:''}</button>`}).join('')}
 $('#grid').onclick=e=>{const b=e.target.closest('.ex');if(b)openPrep(b.dataset.k)};
 
-function screen(id){for(const s of['home','prep','live','result','client'])$('#'+s).hidden=s!==id;window.scrollTo(0,0)}
+function screen(id){for(const s of['home','prep','live','result','client','report'])$('#'+s).hidden=s!==id;window.scrollTo(0,0)}
 function say(t){if(S.voice!=='on'||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;speechSynthesis.speak(u)}catch{}}
 function msg(t,cls=''){const m=$('#msg');m.textContent=t;m.className='msg '+cls}
 const txt=(x,v)=>typeof x==='string'?x:(x[v]||Object.values(x)[0]);
@@ -438,7 +474,7 @@ function handle(res){
   if(smooth)P=P.map((p,i)=>({x:smooth[i].x+.6*(p.x-smooth[i].x),y:smooth[i].y+.6*(p.y-smooth[i].y),v:smooth[i].v+.25*(p.v-smooth[i].v)}));
   smooth=P;
   const m=test.measure(P,side,view);render(g,P,m,W,H);
-  if(m.lost){msg(`Can’t see the ${SIDE_NAME[side].toLowerCase()} ${partName(m.lost)} clearly — ${view==='front'?'face the camera':view==='back'?'back to the camera, arms clear of the body':view==='feet'||view==='feetp'?'both hips and knees in view from the feet end':'turn that side to the camera'}`,'bad');return}
+  if(m.lost){msg(`Can’t see the ${SIDE_NAME[side].toLowerCase()} ${partName(m.lost)} clearly — ${view==='front'?'face the camera':view==='back'?'back to the camera, arms clear of the body':view==='head'?'both shoulders in view from the head end':view==='feet'||view==='feetp'?'both hips and knees in view from the feet end':'turn that side to the camera'}`,'bad');return}
   // compensation: compare posture now with how they stood at the start
   let flags=[];try{const p=posture(P,side,view);if(postN<6){postN++;if(postN===6)post0=p}else flags=compCheck(test.comp,post0,p)}catch{}
   vals.push(m.val);if(vals.length>5)vals.shift();cur=[...vals].sort((a,b)=>a-b)[vals.length>>1];
@@ -631,7 +667,7 @@ function openClient(){const c=client();if(!c)return;freeUrls();
       ${asym&&Math.abs(asym.n)>=(isLvl(t)?2:10)?`<div class="asym">${Math.abs(asym.n)}${isLvl(t)?(Math.abs(asym.n)===1?' level':' levels'):'°'} difference left to right</div>`:''}${tr(L,'Left')}${tr(R,'Right')}
       <details class="hist"><summary>History (${all.length})</summary>${all.map(x=>`<div class="sess"><button class="open" data-id="${esc(x.id)}">${fmtD(x.date)} · ${SIDE_NAME[x.side]} · ${VIEW_SHORT[viewOf(x)]}${modeOf(x)==='passive'?' · passive':''}${baseOf(c,x)?.id===x.id?'<span class="tg b">Baseline</span>':''}${x.vid?'<span class="tg">Video</span>':''}</button><span class="sc" style="color:${rate(t,x.val).col}">${fmtV(t,x.val)}</span><button class="del" data-id="${esc(x.id)}" aria-label="Delete">Delete</button></div>`).join('')}</details></div>`}).join('')
     :`<p class="mut">No tests yet. Pick a test on the home screen to start.</p>`;
-  screen('client')}
+  renderReps();screen('client')}
 $('#cTests').onclick=async e=>{const c=client(),d=e.target.closest('.del'),o=e.target.closest('.open');
   if(d){if(!confirm('Delete this result and its video?'))return;c.results=c.results.filter(r=>r.id!==d.dataset.id);await VDB.del(d.dataset.id);saveDB();openClient()}
   else if(o){const r=c.results.find(x=>x.id===o.dataset.id);if(r)showResult(r)}};
@@ -651,6 +687,90 @@ $('#cImport').onclick=()=>{$('#impFile').value='';$('#impFile').click()};
 $('#impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.clients))throw 0;let n=0,m=0;
   for(const c of d.clients){if(!c||!Array.isArray(c.results))continue;for(const r of c.results)if(r)r.vid=false;const ex=DB.list.find(x=>x.id===c.id);if(!ex){DB.list.push(c);n++;continue}const ids=new Set(ex.results.map(r=>r.id));for(const r of c.results)if(!ids.has(r.id)){ex.results.push(r);m++}}
   saveDB();renderClientBar();$('#cMsg').innerHTML=`<p class="note">Imported ${n} new client${n===1?'':'s'} and ${m} extra result${m===1?'':'s'}.</p>`}catch{$('#cMsg').innerHTML='<p class="err">That file isn’t a Mobility Coach backup.</p>'}};
+
+
+// ── client report: one A4 page, with a score graph across reports and a trend line per movement ──
+const dayEnd=iso=>{const d=new Date(iso);d.setHours(23,59,59,999);return d.toISOString()};
+const sameDay=(a,b)=>new Date(a).toDateString()===new Date(b).toDateString();
+function asOf(c,D){const m={};for(const r of c.results){if(r.date>D)continue;const k=r.test+'|'+r.side;if(!m[k]||m[k].date<r.date)m[k]=r}return m}
+function scoreAt(c,D){const v=Object.values(asOf(c,D)).map(r=>Math.min(1,r.val/TESTS[r.test].norm));return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*100):null}
+let repAt=null; // ISO date the report is shown for
+function openReport(at){const c=client();if(!c)return;repAt=at||new Date().toISOString();$('#rpCoach').value=S.coach||'';$('#rpMsg').textContent='';
+  const saved=(c.reports||[]).some(d=>sameDay(d,repAt));$('#rpSave').hidden=!!at||saved;
+  buildSheet(c,repAt);screen('report');fitSheet()}
+function buildSheet(c,at){
+  const D=dayEnd(at),reps=(c.reports||[]).slice().sort(),prev=reps.filter(d=>d<at&&!sameDay(d,at)).pop()||null,prevD=prev?dayEnd(prev):null;
+  const repNo=reps.filter(d=>d<=D&&!sameDay(d,at)).length+1;
+  const nowM=asOf(c,D),prevM=prevD?asOf(c,prevD):{};
+  const tests=Object.values(TESTS).filter(t=>nowM[t.key+'|L']||nowM[t.key+'|R']).sort((a,b)=>GROUPS.findIndex(g=>g[0]===a.group)-GROUPS.findIndex(g=>g[0]===b.group)||a.order-b.order);
+  const allIn=c.results.filter(r=>r.date<=D),t0=allIn.length?new Date(allIn.reduce((a,r)=>r.date<a?r.date:a,allIn[0].date)).getTime():Date.now(),t1=new Date(D).getTime();
+  // score history: saved reports up to this one (or test days if fewer than two reports)
+  let pts=[...reps.filter(d=>d<=D&&!sameDay(d,at)),at];
+  if(pts.length<2){const days=[...new Set(allIn.map(r=>new Date(r.date).toDateString()))].map(s=>allIn.find(r=>new Date(r.date).toDateString()===s).date).sort();pts=days.slice(-12);if(!pts.length||!sameDay(pts.at(-1),at))pts.push(at)}
+  const hist=pts.map(d=>({d,v:scoreAt(c,dayEnd(d))})).filter(x=>x.v!=null);
+  const scNow=scoreAt(c,D),scPrev=prevD?scoreAt(c,prevD):null,scFirst=hist.length?hist[0].v:null;
+  const arrow=(n,unit='°')=>n==null?'<span class="eq">–</span>':n>0?`<span class="up">▲ ${n}${unit}</span>`:n<0?`<span class="dn">▼ ${Math.abs(n)}${unit}</span>`:'<span class="eq">no change</span>';
+  const chg=(t,a,b)=>{if(!a||!b||a.id===b.id)return null;return change(t,a.val,b.val).n};
+  let up=0,down=0,same=0;const rows=[],focus=[];
+  for(const t of tests){const L=nowM[t.key+'|L'],R_=nowM[t.key+'|R'],lv=isLvl(t),u=lv?' lvl':'°';
+    const cell=x=>x?`<b>${esc(fmtV(t,x.val))}</b><br><span style="color:#6b737d;font-size:10px">${fmtD(x.date)}</span>`:'<span class="eq">–</span>';
+    const cP=[L&&chg(t,prevM[t.key+'|L'],L),R_&&chg(t,prevM[t.key+'|R'],R_)],cB=[L&&chg(t,baseOf(c,L),L),R_&&chg(t,baseOf(c,R_),R_)];
+    for(const v of cP){if(v==null)continue;if(v>0)up++;else if(v<0)down++;else same++}
+    const worst=[L,R_].filter(Boolean).reduce((a,b)=>!a||b.val/t.norm<a.val/t.norm?b:a,null),rt=rate(t,worst.val),asym=L&&R_?Math.abs(change(t,L.val,R_.val).n):0;
+    const spark=sparkSVG(t,c.results.filter(r=>r.test===t.key&&r.date<=D),t0,t1);
+    rows.push(`<tr><td class="mv"><b>${esc(t.name)}</b><span>${esc(VIEW_SHORT[viewOf(worst)]||'')} · full ${esc(fmtV(t,t.norm))}</span></td><td class="n">${cell(L)}</td><td class="n">${cell(R_)}</td>
+      <td class="n">L ${arrow(cP[0],u)}<br>R ${arrow(cP[1],u)}</td><td class="n">L ${arrow(cB[0],u)}<br>R ${arrow(cB[1],u)}</td><td>${spark}</td>
+      <td><span class="st" style="background:${rt.col}">${rt.txt}</span>${asym>=(lv?2:10)?`<br><span class="dn" style="font-size:10px">L/R gap ${asym}${lv?' lvl':'°'}</span>`:''}</td></tr>`);
+    if(rt.k!=='full'||asym>=(lv?2:10)){const d=(isOlder(c)?t.drills.find(x=>x.easy):null)||t.drills[0];focus.push({t,pr:(rt.k==='lim'?0:rt.k==='func'?1:2)-(asym>=(lv?2:10)?.5:0)+worst.val/t.norm,
+      txt:`<b>${esc(t.name)}</b> — ${worst.side==='L'?'left':'right'} ${esc(fmtV(t,worst.val))}${asym>=(lv?2:10)?`, ${asym}${lv?' level':'°'} gap between sides`:''}. Start with ${esc(d.n.toLowerCase())}, ${esc(d.dose)}.`})}}
+  focus.sort((a,b)=>a.pr-b.pr);
+  const dScore=(a,b)=>a==null||b==null?'':(b-a>0?`<span class="up">▲ ${b-a} pts</span>`:b-a<0?`<span class="dn">▼ ${a-b} pts</span>`:'<span class="eq">no change</span>');
+  $('#sheet').innerHTML=`
+  <div class="sh-top"><div><h1>MOBILITY REPORT</h1><small>Range of motion · ${tests.length} movement${tests.length===1?'':'s'} measured</small></div>
+    <div class="who"><b>${esc(c.name)}</b><small>Report ${repNo} · ${fmtD(at)}${prev?` · previous report ${fmtD(prev)}`:' · first report'}${c.age?` · age ${esc(c.age)}`:''}${S.coach?`<br>Prepared by ${esc(S.coach)}`:''}</small></div></div>
+  <div class="sh-body">
+    <div class="sh-kpis">
+      <div class="sh-score"><div class="lab">Mobility score</div><div class="num">${scNow==null?'–':scNow+'%'}</div>
+        <div style="margin-top:6px;font-size:11px">${prev?`Since last report: ${dScore(scPrev,scNow)}<br>`:''}${hist.length>1?`Since ${fmtD(hist[0].d)}: ${dScore(scFirst,scNow)}`:''}</div>
+        <div style="margin-top:8px;font-size:11px">${prev?`<span class="up">${up} better</span> · <span class="dn">${down} worse</span> · ${same} same<br><span class="eq">measurements since last report</span>`:''}</div>
+        <div class="sh-note" style="margin-top:8px">Average of each movement’s latest result as a % of a typical full range (capped at 100%).</div></div>
+      <div class="sh-chart"><h2>Score over time</h2>${scoreSVG(hist,reps)}</div>
+    </div>
+    <table class="sh-tbl"><thead><tr><th>Movement</th><th style="text-align:right">Left now</th><th style="text-align:right">Right now</th><th style="text-align:right">Since last report</th><th style="text-align:right">Since baseline</th><th>Progress <span class="sh-legend"><i style="background:#d61f3a"></i>L<i style="background:#16191d"></i>R</span></th><th>Status</th></tr></thead><tbody>${rows.join('')}</tbody></table>
+    <div class="sh-foot">
+      <div class="sh-focus"><h2 class="sh-sec">Focus for the next block</h2>${focus.length?`<ol>${focus.slice(0,4).map(f=>`<li>${f.txt}</li>`).join('')}</ol>`:'<p style="margin:4px 0">Everything is at full range — keep it with 2–3 short mobility sessions a week.</p>'}</div>
+      <div class="sh-note"><b style="color:#16191d">About these numbers</b><br>Measured with a phone camera and pose tracking (or by hand where marked in the app), filmed the same way each time. Expect a few degrees between takes, so look at the trend rather than single changes of under 5°. Reference ranges are general adult guides (AAOS-style), not a diagnosis. Status shows the side with less range. “Since baseline” compares with the first test of the same movement, side and set-up.</div>
+    </div>
+  </div>`}
+function sparkSVG(t,rs,t0,t1){const W=150,H=36,pad=4,vs=rs.map(r=>r.val),hi=Math.max(t.norm,...vs)+(isLvl(t)?3:5),lo=Math.max(0,Math.min(t.func,...vs)-(isLvl(t)?4:10)),X=d=>pad+(t1===t0?W-2*pad:(new Date(d).getTime()-t0)/(t1-t0)*(W-2*pad)),Y=v=>H-pad-((Math.max(lo,v)-lo)/(hi-lo))*(H-2*pad);
+  let s=`<rect x="0" y="${f2(Y(t.func))}" width="${W}" height="${f2(H-pad-Y(t.func))}" fill="#d61f3a" opacity=".07"/><line x1="0" x2="${W}" y1="${f2(Y(t.norm))}" y2="${f2(Y(t.norm))}" stroke="#1f9d55" stroke-dasharray="3 2" stroke-width="1"/>`;
+  for(const[sd,col]of[['R','#16191d'],['L','#d61f3a']]){const p=rs.filter(r=>r.side===sd).sort(byDate);if(!p.length)continue;
+    if(p.length>1)s+=`<polyline points="${p.map(r=>f2(X(r.date))+','+f2(Y(r.val))).join(' ')}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round"/>`;
+    s+=p.map(r=>`<circle cx="${f2(X(r.date))}" cy="${f2(Y(r.val))}" r="2" fill="${col}"/>`).join('')}
+  return`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t.name)} over time">${s}</svg>`}
+function scoreSVG(h,reps){const W=480,H=150,l=34,r=14,tp=12,b=24;if(!h.length)return'<p class="eq">No results yet.</p>';
+  const lo=Math.max(0,Math.floor((Math.min(...h.map(x=>x.v))-10)/10)*10),hi=100,X=i=>h.length===1?(l+W-r)/2:l+i*(W-l-r)/(h.length-1),Y=v=>tp+(hi-v)/(hi-lo)*(H-tp-b);
+  let s='';for(let g=lo;g<=hi;g+=lo<=40?20:10)s+=`<line x1="${l}" x2="${W-r}" y1="${f2(Y(g))}" y2="${f2(Y(g))}" stroke="#e3e6ea"/><text x="${l-6}" y="${f2(Y(g)+3.5)}" font-size="9.5" text-anchor="end" fill="#6b737d">${g}%</text>`;
+  if(h.length>1)s+=`<polyline points="${h.map((x,i)=>f2(X(i))+','+f2(Y(x.v))).join(' ')}" fill="none" stroke="#d61f3a" stroke-width="2.4" stroke-linejoin="round"/>`;
+  h.forEach((x,i)=>{const ch=i?x.v-h[i-1].v:0,col=ch>0?'#14833f':ch<0?'#c0182f':'#16191d',isRep=reps.some(d=>sameDay(d,x.d))||i===h.length-1;
+    s+=`<circle cx="${f2(X(i))}" cy="${f2(Y(x.v))}" r="${isRep?4.2:3}" fill="${isRep?'#fff':'#d61f3a'}" stroke="#d61f3a" stroke-width="2"/><text x="${f2(X(i))}" y="${f2(Y(x.v)-8)}" font-size="10.5" font-weight="700" text-anchor="middle" fill="${col}">${x.v}%</text>`;
+    const every=Math.ceil(h.length/7);if(i%every===0||i===h.length-1)s+=`<text x="${f2(X(i))}" y="${H-8}" font-size="9.5" text-anchor="middle" fill="#6b737d">${new Date(x.d).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</text>`});
+  return`<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mobility score over time">${s}</svg><div class="sh-legend" style="text-align:right">○ report · ● test day</div>`}
+const f2=n=>Math.round(n*10)/10;
+// fit the A4 sheet to the phone screen, and to one page when printing
+function fitSheet(z){const sh=$('#sheet'),w=$('#report').clientWidth-24;sh.style.zoom=z||Math.min(1,w/794)}
+window.addEventListener('resize',()=>{if(!$('#report').hidden)fitSheet()});
+window.addEventListener('beforeprint',()=>{const sh=$('#sheet');sh.style.zoom=1;const h=sh.offsetHeight;sh.style.zoom=Math.min(1,1060/h)});
+window.addEventListener('afterprint',()=>fitSheet());
+$('#cReport').onclick=()=>openReport();
+$('#rpBack').onclick=()=>openClient();
+$('#rpCoach').onchange=e=>{S.coach=e.target.value.trim();store.set('settings',S);buildSheet(client(),repAt)};
+$('#rpSave').onclick=()=>{const c=client();c.reports=c.reports||[];if(!c.reports.some(d=>sameDay(d,repAt)))c.reports.push(repAt);saveDB();$('#rpSave').hidden=true;$('#rpMsg').textContent='Saved — next time this is the “last report” it compares with.';buildSheet(c,repAt)};
+$('#rpPrint').onclick=()=>{const c=client();if(c&&!(c.reports||[]).some(d=>sameDay(d,repAt))&&sameDay(repAt,new Date().toISOString())){c.reports=c.reports||[];c.reports.push(repAt);saveDB();$('#rpSave').hidden=true}
+  const t=document.title;document.title=`Mobility report ${c?c.name:''} ${new Date(repAt).toISOString().slice(0,10)}`;try{window.print()}catch{$('#rpMsg').textContent='Printing isn’t available here — use the browser’s Share → Print.'}setTimeout(()=>document.title=t,1500)};
+$('#cReps').onclick=e=>{const b=e.target.closest('[data-rep]');if(!b)return;if(b.dataset.del){const c=client();c.reports=(c.reports||[]).filter(d=>d!==b.dataset.rep);saveDB();renderReps()}else openReport(b.dataset.rep)};
+function renderReps(){const c=client(),r=(c&&c.reports||[]).slice().sort().reverse();
+  $('#cReps').innerHTML=r.length?`<div class="small mut" style="margin-top:14px">Saved reports</div><div class="replist">${r.map(d=>`<button class="btn ghost" data-rep="${esc(d)}">${fmtD(d)}</button>`).join('')}</div>`:''}
 
 // ── start-up ──
 renderClientBar();renderGrid();

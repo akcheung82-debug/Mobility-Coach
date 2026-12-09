@@ -15,7 +15,7 @@
      anatomy   card picture (drawn by anatomy.js, same figures as Form Coach)
      views     camera views offered, first is the default: 'side' 'front' 'back' 'lying',
                'feet' (feet end, lying on the back), 'feetp' (feet end, lying face down),
-               'prone' (lying face down, side view)
+               'prone' (lying face down, side view), 'head' (from the head end, on all fours)
      symptoms  optional 'where was it felt' choices for the notes
                setup / move can be a string, or an object keyed by view
      comp      compensations to watch for: 'lean' (trunk tips sideways, front/back views),
@@ -319,7 +319,35 @@ side_bend:{name:'Trunk side bend',group:'spine',order:2,views:['front','back'],c
     {n:'Kneeling side stretch',dose:'3 × 30 s each side',how:'Kneel, one leg out to the side, reach over the top towards it.'},
     {n:'Quadruped thread the needle',dose:'2 × 8 each side',how:'Reach one arm under the body and then up to the ceiling to free the mid-back.'},
     {n:'Seated side bends',dose:'2 × 10 each side',how:'Sit tall on a chair, slide a hand down towards the floor and come back up.',easy:true}]},
-neck_side:{name:'Neck side bend',group:'spine',order:3,views:['front','back'],comp:['shrug'],norm:45,func:30,span:60,
+t_rot:{name:'Thoracic rotation (lumbar-locked)',group:'spine',order:3,views:['head'],comp:[],norm:50,func:35,span:90,
+  setup:'On all fours on a mat, then sit the hips back towards the heels and rest on the forearm of the side not being tested. Phone on the floor at the head end, 1.5–2 m away, standing level (not tilted), so both shoulders are in shot.',
+  move:'Tested-side hand behind the head. Rotate the upper back to turn that elbow up towards the ceiling as far as it goes, keeping the hips back on the heels. The tested side is the way you turn.',
+  limits:'A stiff mid-back (thoracic spine), tight pecs and lats, or a ribcage that doesn’t move. Sitting back on the heels locks the lower back, so this shows the upper back’s own rotation. Compare sides — a difference of 10° or more is worth working on, especially for golfers, throwers and racket sports.',
+  anatomy:{p:{lean:75,thigh:70,shin:-90,foot:-90,upper:0,fore:90},t:['back','abs'],m:'Mid-back · obliques · pecs · lats'},
+  measure:(P,side)=>{const J=pts(P,side,['sh','osh']);if(J.lost)return J;
+    const v=sub(J.sh,J.osh),h=[v[0]>=0?1:-1,0];let e=ang(h,v);if(v[1]>0)e=0;
+    return{val:e,c:mid(J.sh,J.osh),ref:h,pos:[0,-1],end:J.sh,act:act(side,['sh','osh','el'])}},
+  drills:[
+    {n:'Side-lying open book',dose:'2 × 8 each side, 3 s hold',how:'Lie on your side, knees bent up, arms straight in front. Open the top arm across to the other side, following it with your eyes.'},
+    {n:'Thread the needle',dose:'2 × 8 each side',how:'On all fours, reach one arm under the body, then up to the ceiling, turning the chest with it.'},
+    {n:'Lumbar-locked rotations',dose:'2 × 8 each side',how:'The test itself as a drill: sit back on the heels, hand behind head, rotate the elbow up and back down slowly.'},
+    {n:'Seated dowel rotations',dose:'2 × 10 each side',how:'Sit tall with a dowel across the shoulders, knees together, and turn the upper body each way.'},
+    {n:'Seated chair rotations',dose:'2 × 8 each side',how:'Sit tall on a chair, hold the backrest with one hand and turn to look over that shoulder.',easy:true}]},
+t_ext:{name:'Thoracic extension (seated)',group:'spine',order:4,views:['side'],comp:[],norm:25,func:15,span:45,
+  setup:'Sit tall on a bench or stool with no backrest, feet flat, hips well back. Phone side-on at hip height, 2–3 m away, so hips to head are in shot.',
+  move:'Cross the arms on the chest. Keeping the hips still, lift the chest and lean the upper back back as far as it goes. Don’t push through the lower back or let the hips slide.',
+  limits:'A stiff, rounded upper back (often from desk work, driving or age), tight pecs and abs, or a ribcage that won’t lift. Sitting holds the pelvis so most of the movement comes from the mid-back, but the camera can’t fully separate it from the lower back — film it the same way each time. Reference values are a guide only.',
+  anatomy:{p:{lean:-18,thigh:90,shin:0,foot:92,upper:20,fore:110},t:['abs','chest'],m:'Mid-back · pecs · abs'},
+  measure:(P,side)=>{const J=pts(P,side,['sh','hip','ear','nose']);if(J.lost)return J;
+    const back=neg(facing(P,J)),tr=sub(J.sh,J.hip),t=sang([0,-1],tr,back);
+    return{val:Math.max(0,t),c:J.hip,ref:[0,-1],pos:back,end:J.sh,act:act(side,['sh','hip'])}},
+  drills:[
+    {n:'Foam-roller thoracic extensions',dose:'2 × 8',how:'Roller across the upper back, hands behind head, hips down. Extend back over it, then move it up a few inches and repeat.'},
+    {n:'Bench T-spine stretch',dose:'3 × 30 s',how:'Kneel, elbows on a bench, hands together. Sit the hips back and let the chest sink towards the floor.'},
+    {n:'Prone Y and T lifts',dose:'2 × 10 each',how:'Face down, lift the arms in a Y then a T with thumbs up, squeezing the shoulder blades — strength to hold the new range.'},
+    {n:'Wall angels',dose:'2 × 10',how:'Back to a wall, arms in a W, slide up to a Y keeping the ribs down.'},
+    {n:'Seated chair-back extension',dose:'2 × 8, 3 s hold',how:'Sit in a chair with a backrest at mid-back height, hands behind head, and gently lean back over it.',easy:true}]},
+neck_side:{name:'Neck side bend',group:'spine',order:5,views:['front','back'],comp:['shrug'],norm:45,func:30,span:60,
   setup:'Phone facing you at face height, about 1 m away, head and shoulders in shot. Sit or stand tall.',
   move:'Look straight ahead and tilt the ear towards the shoulder. Keep the shoulders level — don’t lift the shoulder to meet the ear.',
   limits:'Tight upper traps and levator scapulae, often from desk work or driving. Stop if you feel dizzy, tingling or arm pain.',
@@ -357,7 +385,7 @@ const COMP={lean:{live:'Trunk leaning — keep the body upright',txt:'trunk lean
   lift:{live:'Chest lifting or body rolling — keep it flat on the bench',txt:'chest lifted or the body rolled'}};
 // front/back views: the pose model can mix up left and right from behind, so put them back by where the shoulders are
 const PAIRS=[[1,4],[2,5],[3,6],[7,8],[9,10],[11,12],[13,14],[15,16],[17,18],[19,20],[21,22],[23,24],[25,26],[27,28],[29,30],[31,32]];
-function fixSides(P,view,W){const hipsOnly=view==='feet'||view==='feetp';if(view==='feet')view='front';if(view==='feetp')view='back';if(view!=='front'&&view!=='back')return P;
+function fixSides(P,view,W){const hipsOnly=view==='feet'||view==='feetp';if(view==='feet'||view==='head')view='front';if(view==='feetp')view='back';if(view!=='front'&&view!=='back')return P;
   let dx=P[11].x-P[12].x;if(hipsOnly||Math.abs(dx)<W*.02)dx=P[23].x-P[24].x;if(Math.abs(dx)<W*.02)return P;
   const ok=view==='front'?dx>0:dx<0;if(ok)return P;const Q=P.slice();for(const[a,b]of PAIRS){Q[a]=P[b];Q[b]=P[a]}return Q}
 const GROUPS=[['shoulder','Shoulder'],['hip','Hip'],['knee','Knee & ankle'],['spine','Spine & neck']];

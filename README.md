@@ -1,6 +1,6 @@
 # Mobility Coach
 
-A phone-camera range-of-motion tracker — the sister app to Form Coach (same look, same skeleton, same card figures).
+A phone-camera range-of-motion tracker — the sister app to Form Coach (same look and skeleton, with its own anatomy-style test pictures).
 Film a movement, read the angle off a live protractor, save it to a client, track left vs right over time, and get drills to improve it.
 
 - `index.html` — the app (camera, pose tracking, live protractor, results, client progress, backup)

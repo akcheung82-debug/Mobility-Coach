@@ -272,6 +272,14 @@ function inset(x0,y0,S,kind){const w=S*.44,h=S*.36,x=x0+S-w-S*.025,y=y0+S*.025,u
     o+=dot(34,64,4.4,'#eef3f7');o+=ln(60,62,86,52,'#3f4e5a',6.4)+ln(60,62,86,52,'#eef3f7',4.8);o+=ln(86,52,46,56,'#9aa3ad',3.4);o+=dot(86,52,3,'#fff','#d61f3a');
     o+=ln(60,62,60,22,'#d61f3a',1,'2.4 2')+arc(60,62,24,-90,-22)+tx(60,19,'0°','#d61f3a','middle',700)+tx(91,44,'70°','#d61f3a','middle',700);
     o+=dot(60,62,2.2,'#fff','#d61f3a')+tx(5,78,'knee falls out →','#5b636d','start',500);
+  }else if(kind==='trot'){ // on all fours, seen from the head end: shoulder line tips up on the turning side
+    o+=ln(40,62,30,70,'#3f4e5a',5.2)+ln(40,62,30,70,'#eef3f7',3.8);
+    o+=ln(40,62,60,42,'#3f4e5a',7)+ln(40,62,60,42,'#eef3f7',5.6);
+    o+=ln(60,42,70,24,'#3f4e5a',4.6)+ln(60,42,70,24,'#eef3f7',3.2)+ln(70,24,54,40,'#3f4e5a',3.6)+ln(70,24,54,40,'#eef3f7',2.4);
+    o+=`<ellipse cx="${xx(50)}" cy="${yy(50)}" rx="${f1(6.2*u)}" ry="${f1(7*h/80)}" fill="#eef3f7" stroke="#3f4e5a" stroke-width="${f1(.6*u)}"/>`;
+    o+=dot(40,62,2.2,'#fff','#d61f3a')+dot(60,42,2.2,'#fff','#d61f3a');
+    o+=ln(40,62,76,62,'#d61f3a',1,'2.4 2')+arc(40,62,26,0,-48)+tx(84,64,'0°','#d61f3a','middle',700)+tx(66,30,'50°','#d61f3a','middle',700);
+    o+=tx(5,78,'shoulder line tips up','#5b636d','start',500);
   }else{const ir=kind==='hip_ir',ex=ir?18:58,ey=34;
     o+=dot(66,66,4.4,'#eef3f7');o+=ln(38,66,ex,ey,'#3f4e5a',6.4)+ln(38,66,ex,ey,'#eef3f7',4.8)+dot(ex,ey,3.2,'#eef3f7');o+=dot(38,66,3,'#fff','#d61f3a');
     o+=ln(38,66,38,24,'#d61f3a',1,'2.4 2')+arc(38,66,26,-90,ir?-125:-55)+tx(38,20,'0°','#d61f3a','middle',700)+tx(ir?12:66,30,ir?'40°':'45°','#d61f3a','middle',700);
@@ -281,6 +289,11 @@ const proneP=(ir)=>({lean:90,thigh:-90,shin:180,foot:90,thigh2:-90,shin2:-90,foo
 CARDS.sh_er_prone={view:'side',badge:'LYING',p:{lean:90,short:true,upper:0,fore:36,upper2:-90,fore2:-90,thigh:-90,shin:-90,foot:0,thigh2:-90,shin2:-90,foot2:0,hot:['chest','lats'],
     props:p=>bench(p.hip[1]+12,-100,60)},shot:'head to hips',
   crop:p=>[add(p.head,[14,0]),add(p.hip,[-14,0]),p.hand,add(p.nEl,[0,40]),add(p.nEl,[0,-34])],prot:p=>[p.nEl,90,-1,90,.22,[[0,'0°'],[90,'90°']]]};
+CARDS.t_rot={view:'side',badge:'HEAD END',p:{lean:66,thigh:80,shin:-90,foot:-96,thigh2:80,shin2:-90,foot2:-96,upper:150,fore:62,upper2:8,fore2:90,headTilt:6,hot:['back','abs','chest']},shot:'both shoulders',
+  crop:p=>[p.head,p.fAn,p.nKn,add(p.hip,[-14,0]),p.hand,add(p.nEl,[0,-6]),add(p.head,[30,-40])],floor:p=>p.nKn[1]+6,inset:(x0,y0,S)=>inset(x0,y0,S,'trot')};
+CARDS.t_ext={view:'side',p:{lean:-18,thigh:90,shin:2,foot:92,thigh2:90,shin2:2,foot2:92,upper:24,fore:118,upper2:20,fore2:112,hot:['abs','chest'],
+    props:p=>{const fy=p.nAn[1]+6.5;return`<rect x="-16" y="7" width="34" height="${f1(fy-7)}" rx="2" fill="#9aa5af"/><rect x="-16" y="7" width="34" height="4" rx="1.5" fill="#7d8994"/>`}},shot:'hips to head',
+  crop:p=>[p.head,p.nAn,p.toe,add(p.hip,[-30,0]),add(p.head,[-14,-6])],prot:p=>[p.hip,-90,-1,25,.48,[[0,'0°'],[25,'25°']]],floor:p=>p.nAn[1]+6.5};
 CARDS.hip_er={view:'side',badge:'FEET END',p:proneP(false),shot:'both hips and knees',crop:p=>[p.head,p.fAn,p.nAn,add(p.fAn,[0,24]),add(p.head,[0,-30])],inset:(x0,y0,S)=>inset(x0,y0,S,'hip_er')};
 CARDS.hip_ir={view:'side',badge:'FEET END',p:proneP(true),shot:'both hips and knees',crop:p=>[p.head,p.fAn,p.nAn,add(p.fAn,[0,24]),add(p.head,[0,-30])],inset:(x0,y0,S)=>inset(x0,y0,S,'hip_ir')};
 CARDS.faber={view:'front',badge:'FEET END',p:{upperL:-6,upperR:6,thighL:-1,shinL:-1,thighR:54,shinR:-76,hot:['adductors'],
