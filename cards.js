@@ -275,6 +275,13 @@ function inset(x0,y0,S,kind){const w=S*.44,h=S*.36,x=x0+S-w-S*.025,y=y0+S*.025,u
   const ln=(a,b,c,d,col,wd,dash='')=>`<path d="M${xx(a)},${yy(b)} L${xx(c)},${yy(d)}" stroke="${col}" stroke-width="${f1(wd*u)}" stroke-linecap="round"${dash?` stroke-dasharray="${dash.split(' ').map(n=>f1(n*u)).join(' ')}"`:''}/>`;
   const dot=(a,b,r,f,st='#3f4e5a')=>`<circle cx="${xx(a)}" cy="${yy(b)}" r="${f1(r*u)}" fill="${f}" stroke="${st}" stroke-width="${f1(.6*u)}"/>`;
   const arc=(cx,cy,r,a0,a1)=>{const P=a=>[x+(cx+Math.cos(R(a))*r)*u,y+(cy+Math.sin(R(a))*r)*h/80];const s=P(a0),e=P(a1);return`<path d="M${f1(s[0])},${f1(s[1])} A${f1(r*u)},${f1(r*h/80)} 0 0 ${a1>a0?1:0} ${f1(e[0])},${f1(e[1])}" fill="none" stroke="#d61f3a" stroke-width="${f1(1.2*u)}" stroke-dasharray="${f1(3*u)} ${f1(2*u)}"/>`};
+  if(kind==='er0'){ // seen from above: forearm turns out from pointing at the phone
+    o=o.replace("Camera’s view","Seen from above");
+    o+=`<ellipse cx="${xx(40)}" cy="${yy(28)}" rx="${f1(24*u)}" ry="${f1(9*h/80)}" fill="#eef3f7" stroke="#3f4e5a" stroke-width="${f1(.6*u)}"/>`+dot(40,26,6.5,'#dfe8ef');
+    o+=ln(64,30,64,58,'#d61f3a',1,'2.4 2')+arc(64,30,18,90,12)+tx(64,66,'0°','#d61f3a','middle',700)+tx(93,30,'70°','#d61f3a','middle',700);
+    o+=ln(64,30,88,35,'#3f4e5a',6)+ln(64,30,88,35,'#eef3f7',4.6)+dot(64,30,3.2,'#fff','#d61f3a');
+    o+=tx(50,77,'↓ phone','#5b636d','middle',500);
+    return o}
   o+=ln(4,70,96,70,'#8a96a1',2.4);
   if(kind==='faber'){
     o+=`<ellipse cx="${xx(48)}" cy="${yy(62)}" rx="${f1(20*u)}" ry="${f1(7*h/80)}" fill="#dfe8ef" stroke="#3f4e5a" stroke-width="${f1(.6*u)}"/>`;
@@ -310,6 +317,9 @@ CARDS.faber={view:'front',badge:'FEET END',p:{upperL:-6,upperR:6,thighL:-1,shinL
   crop:p=>[p.head,p.anL,p.knR,add(p.knR,[30,0]),add(p.anL,[-20,0])],inset:(x0,y0,S)=>inset(x0,y0,S,'faber')};
 CARDS.sh_abd={view:'front',p:{upperL:-8,upperR:-168,foreR:-172,hot:['lats','chest','traps']},shot:'head to hips',
   crop:p=>[add(p.head,[0,-4]),p.hpL,p.hpR,add(p.shL,[-10,0]),add(p.elR,[16,0])],prot:p=>[p.shR,90,-1,180,0.24,[[0,'0°'],[90,'90°'],[180,'180°']]]};
+
+CARDS.sh_er0={view:'front',p:{upperL:-4,foreL:-94,upperR:4,foreR:94,hot:['chest','cuff']},shot:'head to hips',
+  crop:p=>[add(p.head,[0,-34]),p.hpL,p.hpR,add(p.handL,[-6,0]),add(p.handR,[6,0])],inset:(x0,y0,S)=>inset(x0,y0,S,'er0')};
 
 // spine ruler for the hand-behind-back card
 function ruler(p,Lv){const T=p.T;let o='';const x=T(0,0)[0];

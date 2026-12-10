@@ -493,7 +493,7 @@ function handle(res){
   if(m.warn)msg(m.warn,'bad');else if(flags.length)msg(COMP[flags[0]].live,'bad');
   else if(peak!=null&&cur<peak-(isLvl(test)?8:15))msg(`Peak ${fmtV(test,peak)}. Go again and hold the end position for a second to beat it, or press Save.${recFull?' (Video stopped at 90 s.)':''}`);
   else msg((rec?'● ':'')+txt(test.move,view))}
-const UPRIGHT=new Set(['sh_flex','sh_ext','sh_abd','sh_fir','hip_flex','hip_ext','hip_abd','knee_flex','ankle_df','side_bend','t_ext']);
+const UPRIGHT=new Set(['sh_flex','sh_ext','sh_abd','sh_er0','sh_fir','hip_flex','hip_ext','hip_abd','knee_flex','ankle_df','side_bend','t_ext']);
 function implausible(P,m,W,H){
   if(m.val>test.span+15)return'Reading jumped — keep the whole body in shot, ideally against a plain background';
   const act=(m.act||[]).filter(i=>P[i]);if(act.length&&act.reduce((a,i)=>a+P[i].v,0)/act.length<.55)return'Tracking is unsure — get the whole body in shot, in good light, against a plain background';

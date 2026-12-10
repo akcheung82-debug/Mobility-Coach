@@ -126,6 +126,25 @@ sh_er:{name:'External rotation at 90°',group:'shoulder',order:4,views:['lying',
     {n:'Lying stick-assisted rotation',dose:'2 × 10, 3 s hold',how:'Lie on your back, elbow at 90° out to the side. Use a stick in the other hand to push the forearm back.'},
     {n:'Side-lying dumbbell rotation',dose:'2 × 12–15',how:'Light dumbbell, towel under the elbow. Rotate the forearm up slowly — strength through the new range.'},
     {n:'Band rotation, elbow at side',dose:'2 × 15',how:'Elbow tucked in with a rolled towel, rotate the hand out against a light band.',easy:true}]},
+sh_er0:{name:'External rotation, elbow at side',group:'shoulder',order:4.5,views:['front'],comp:['lean'],norm:70,func:40,span:100,
+  setup:'Stand facing the phone at chest height, 2–3 m away, head to hips in shot. Roll a small towel and tuck it under the tested arm so the elbow stays against your side. The dial on screen shows the turn as if you were looking down from above.',
+  move:'Elbow tucked in at your side and bent to 90°, palms up, forearm pointing straight at the phone. Keeping the elbow in, turn the hand out to the side as far as it goes. Don’t lean back or let the elbow drift away from the body.',
+  limits:'Tight pecs and subscapularis, a stiff front shoulder capsule, or weak rear rotator cuff. Losing rotation with the elbow at the side is one of the first signs of a frozen shoulder.',
+  anatomy:{front:true,abd:6,noDb:true,t:['chest','delts'],m:'Pecs · subscapularis · front capsule'},
+  // From the front, a forearm turned out by θ reaches sideways by sin θ × its length. The forearm's length comes from the upper arm
+  // (forearm ≈ 0.82 × upper arm) or from what's seen when it's turned right out, whichever is longer.
+  measure:(P,side)=>{const J=pts(P,side,['sh','el','wr','osh','hip']);if(J.lost)return J;
+    const lat=sub(J.sh,J.osh),Ll=len(lat)||1,u=[lat[0]/Ll,lat[1]/Ll],D=sub(J.hip,J.sh),Dl=len(D)||1,dn=[D[0]/Dl,D[1]/Dl];
+    const up=len(sub(J.el,J.sh)),fo=sub(J.wr,J.el),L=Math.max(.82*up,len(fo),1),s=Math.max(-1,Math.min(1,dot(fo,u)/L)),t=Math.asin(s)*180/Math.PI;
+    const drift=Math.abs(dot(sub(J.el,J.sh),u))>.35*up,droop=dot(fo,dn)>.55*L;
+    return{val:Math.max(0,t),c:J.el,ref:dn,pos:u,end:J.wr,act:act(side,['sh','el','wr']),
+      warn:drift?'Keep the elbow tucked in at your side — a rolled towel under the arm helps':droop?'Keep the elbow bent to 90°, forearm level with the floor':''}},
+  drills:[
+    {n:'Band rotation, elbow at side',dose:'2 × 15',how:'Elbow tucked in against a rolled towel, palm in, rotate the hand out against a light band and back slowly.'},
+    {n:'Doorway stretch, elbow at side',dose:'3 × 30 s',how:'Elbow bent at your side, palm on the door frame. Turn the body away from the hand until you feel the front of the shoulder stretch.'},
+    {n:'Stick-assisted rotation',dose:'2 × 10, 3 s hold',how:'Standing, elbows at your sides, hold a stick in both hands. Use the other hand to push the tested hand out to the side.'},
+    {n:'Side-lying dumbbell rotation',dose:'2 × 12–15',how:'Lie on the other side, towel under the elbow, and rotate a light dumbbell up slowly.'},
+    {n:'Table slide rotation',dose:'2 × 10',how:'Seated side-on to a table, forearm on it, elbow at your side. Slide the hand out across the table and back.',easy:true}]},
 sh_ir:{name:'Internal rotation at 90°',group:'shoulder',order:5,views:['lying','side'],norm:70,func:45,span:100,
   setup:{lying:'Lie on the back on a bench or mat, a small towel under the elbow. Phone side-on at bench height, level with the shoulder, tested side nearest the camera. Hold the front of the shoulder down lightly so it can’t roll forwards.',
     side:'Phone side-on at shoulder height. Stand tall, tested side nearest the camera.'},
@@ -386,6 +405,9 @@ const PROG={
   sh_er:{joint:5,own:['End-range rotation hold','Lying, arm out at 90°. Rotate back as far as it goes and hold the hand just off the bench, with a light weight when it gets easy.'],
     push:['Doorframe rotation press','Forearm against a doorframe at the end of your rotation range. Press the forearm back into it hard.'],
     load:['Slow side-lying rotations','Light dumbbell, lower over 4 s, pause 2 s at the end of the range.']},
+  sh_er0:{joint:5,own:['Elbow-at-side rotation hold','Elbow tucked in, turn the hand out to the end of your range and hold it there by itself, with a light band when it gets easy.'],
+    push:['Doorframe rotation press, elbow at side','Elbow at your side, back of the hand against a doorframe at the end of your range. Press out into it as hard as you can.'],
+    load:['Slow cable or band external rotations','Elbow tucked in, rotate out, pause 2 s at the end of your range, return over 4 s.']},
   sh_ir:{joint:5,own:['Sleeper lift-off hold','In the sleeper position ease to the end of the range, then lift the hand a centimetre and hold it there by itself.'],
     push:['Internal rotation press','At the end of the range, press the forearm forwards and down into a partner’s hand or a fixed pad.'],
     load:['Slow side-lying internal rotations','Light dumbbell, lower over 4 s, pause 2 s at the end of the range.']},
